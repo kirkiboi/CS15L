@@ -115,9 +115,7 @@ export default function ConversationShow({ conversation }: Props) {
 
     return (
         <>
-            <Head
-                title={`LetMeSee`}
-            />
+            <Head title={`Chat with ${conversation.other_user.name} - LetMeSee`} />
 
             <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur">
                 <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
