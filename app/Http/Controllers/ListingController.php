@@ -257,7 +257,7 @@ public function update(Request $request, Listing $listing): RedirectResponse{
             throw $exception;
         }
         Inertia::flash('toast', ['type' => 'success','message' => 'Listing created successfully!',]);
-        return to_route('home');
+        return to_route('listings.index');
     }
 
     public function archive(Request $request, Listing $listing): RedirectResponse

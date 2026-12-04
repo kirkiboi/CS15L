@@ -14,13 +14,12 @@ class FavoriteController extends Controller
     {
         $favorites = $request->user()
             ->favorites()
+            ->whereHas('listing')
             ->with(['listing' => function ($query) {
                 $query->with('images');
             }])
             ->latest()
-            ->get()
-            ->filter(fn ($favorite) => $favorite->listing !== null)
-            ->values();
+            ->get();
 
         return Inertia::render('favorites', [
             'favorites' => $favorites,
