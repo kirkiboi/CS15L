@@ -28,7 +28,13 @@ class ConversationController extends Controller
                 'owner:id,name',
                 'renter:id,name',
                 'latestMessage.sender:id,name',
-                'messages:id,conversation_id,sender_id',
+            ])
+            ->withCount([
+                'messages as owner_messages_count' => fn ($query) =>
+                    $query->whereColumn('sender_id', 'conversations.owner_id'),
+
+                'messages as renter_messages_count' => fn ($query) =>
+                    $query->whereColumn('sender_id', 'conversations.renter_id'),
             ])
             ->orderByDesc(
                 Message::select('created_at')
@@ -65,7 +71,9 @@ class ConversationController extends Controller
                         'is_from_me' => $conversation->latestMessage->sender_id === $user->id,
                         'sender_name' => $conversation->latestMessage->sender?->name,
                     ] : null,
-                    'is_two_way' => $conversation->isTwoWay(),
+                    'is_two_way' =>
+                        $conversation->owner_messages_count > 0 &&
+                        $conversation->renter_messages_count > 0,
                     'updated_at' => $conversation->updated_at->toISOString(),
                 ];
             });
