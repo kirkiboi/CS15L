@@ -236,10 +236,15 @@ export default function Browse({ listings }: Props) {
                                             <p className="px-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                                                 Renting
                                             </p>
-                                            <SidebarItem
-                                                icon={<CalendarDays />}
-                                                label="My Rentals"
-                                            />
+                                            <Link
+                                                href="/my-bookings"
+                                                className="block"
+                                            >
+                                                <SidebarItem
+                                                    icon={<CalendarDays />}
+                                                    label="My Bookings"
+                                                />
+                                            </Link>
                                             <Link
                                                 href="/messages"
                                                 className="block"

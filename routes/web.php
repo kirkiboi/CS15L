@@ -34,6 +34,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('listings/{listing}/messages', [ConversationController::class, 'start'])->whereNumber('listing')->name('listings.messages.start');
     Route::get('messages/{conversation}', [ConversationController::class, 'show'])->whereNumber('conversation')->name('messages.show');
     Route::post('messages/{conversation}', [ConversationController::class, 'storeMessage'])->whereNumber('conversation')->middleware('throttle:30,1')->name('messages.store');
+    Route::get('my-bookings', [BookingController::class, 'index'])->name('bookings.index');
     Route::post('listings/{listing}/bookings', [BookingController::class, 'store'])->whereNumber('listing')->name('listings.bookings.store');
 
 });

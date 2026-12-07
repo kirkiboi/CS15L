@@ -8,12 +8,58 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class BookingController extends Controller
 {
-    /**
-     * Store a newly submitted rental booking request for a listing.
-     */
+    public function index(Request $request): Response
+    {
+        $bookings = $request->user()
+            ->rentalBookings()
+            ->with([
+                'listing.images',
+                'owner:id,name',
+            ])
+            ->latest()
+            ->latest('id')
+            ->get()
+            ->map(function (Booking $booking): array {
+                $listing = $booking->listing;
+                $isAccessible = $listing !== null
+                    && $listing->archived_at === null
+                    && $listing->status === 'available';
+
+                return [
+                    'id' => $booking->id,
+                    'start_date' => $booking->start_date->toDateString(),
+                    'end_date' => $booking->end_date->toDateString(),
+                    'daily_rate' => $booking->daily_rate,
+                    'total_price' => $booking->total_price,
+                    'status' => $booking->status,
+                    'created_at' => $booking->created_at?->toISOString(),
+                    'owner' => $booking->owner ? [
+                        'id' => $booking->owner->id,
+                        'name' => $booking->owner->name,
+                    ] : null,
+                    'listing' => $listing ? [
+                        'id' => $listing->id,
+                        'title' => $listing->title,
+                        'brand' => $listing->brand,
+                        'model' => $listing->model,
+                        'status' => $listing->status,
+                        'is_archived' => $listing->archived_at !== null,
+                        'is_accessible' => $isAccessible,
+                        'thumbnail' => $listing->images->first()?->image_path,
+                    ] : null,
+                ];
+            })
+            ->values();
+
+        return Inertia::render('bookings/index', [
+            'bookings' => $bookings,
+        ]);
+    }
+
     public function store(Request $request, Listing $listing): RedirectResponse
     {
         $user = $request->user();
