@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Models\Listing;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,6 +13,62 @@ use Inertia\Response;
 
 class BookingController extends Controller
 {
+    private function ensureListingIsBookable(Listing $listing, User $user): void
+    {
+        abort_if(
+            $listing->archived_at !== null,
+            404,
+            'This listing is archived and unavailable.'
+        );
+
+        abort_if(
+            $listing->user_id === $user->id,
+            403,
+            'You cannot submit a booking request for your own listing.'
+        );
+
+        abort_if(
+            $listing->status !== 'available',
+            403,
+            'This listing is currently unavailable for booking.'
+        );
+    }
+
+    /**
+     * Display the dedicated rental request page for an available listing.
+     */
+    public function create(Request $request, Listing $listing): Response
+    {
+        $this->ensureListingIsBookable($listing, $request->user());
+
+        $listing->load([
+            'images',
+            'user:id,name',
+        ]);
+
+        return Inertia::render('bookings/create', [
+            'listing' => [
+                'id' => $listing->id,
+                'title' => $listing->title,
+                'brand' => $listing->brand,
+                'model' => $listing->model,
+                'category' => $listing->category,
+                'pickup_location' => $listing->pickup_location,
+                'price_per_day' => number_format((float) $listing->price_per_day, 2, '.', ''),
+                'status' => $listing->status,
+                'thumbnail' => $listing->images->first()?->image_path,
+                'owner' => $listing->user ? [
+                    'id' => $listing->user->id,
+                    'name' => $listing->user->name,
+                ] : null,
+            ],
+            'today' => CarbonImmutable::today('Asia/Manila')->toDateString(),
+        ]);
+    }
+
+    /**
+     * Display the authenticated renter's submitted booking requests.
+     */
     public function index(Request $request): Response
     {
         $bookings = $request->user()
@@ -21,7 +78,6 @@ class BookingController extends Controller
                 'owner:id,name',
             ])
             ->latest()
-            ->latest('id')
             ->get()
             ->map(function (Booking $booking): array {
                 $listing = $booking->listing;
@@ -64,23 +120,7 @@ class BookingController extends Controller
     {
         $user = $request->user();
 
-        abort_if(
-            $listing->archived_at !== null,
-            404,
-            'This listing is archived and unavailable.'
-        );
-
-        abort_if(
-            $listing->user_id === $user->id,
-            403,
-            'You cannot submit a booking request for your own listing.'
-        );
-
-        abort_if(
-            $listing->status !== 'available',
-            403,
-            'This listing is currently unavailable for booking.'
-        );
+        $this->ensureListingIsBookable($listing, $user);
 
         $validated = $request->validate([
             'start_date' => ['required', 'date', 'after_or_equal:today'],

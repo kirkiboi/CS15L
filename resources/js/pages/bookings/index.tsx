@@ -198,8 +198,8 @@ export default function BookingsIndex({ bookings }: Props) {
                                                             src={`/storage/${listing.thumbnail}`}
                                                             alt={listing.title}
                                                             className={`size-full object-cover ${listing.is_archived
-                                                                    ? 'grayscale-[35%]'
-                                                                    : ''
+                                                                ? 'grayscale-[35%]'
+                                                                : ''
                                                                 }`}
                                                         />
                                                     ) : (
@@ -213,12 +213,11 @@ export default function BookingsIndex({ bookings }: Props) {
                                                     <div className="flex flex-wrap items-center gap-2">
                                                         {canViewListing &&
                                                             listing ? (
-                                                            <Link
-                                                                href={`/listings/${listing.id}`}
-                                                                className="truncate text-base font-semibold text-foreground hover:underline"
+                                                            <span
+                                                                className="truncate text-base font-semibold text-foreground"
                                                             >
                                                                 {listing.title}
-                                                            </Link>
+                                                            </span>
                                                         ) : (
                                                             <h3 className="truncate text-base font-semibold text-foreground">
                                                                 {listing?.title ??
