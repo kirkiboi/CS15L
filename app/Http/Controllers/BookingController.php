@@ -44,8 +44,8 @@ class BookingController extends Controller
             'end_date.after_or_equal' => 'The end date must be on or after the start date.',
         ]);
 
-        $startDate = CarbonImmutable::parse($validated['start_date'])->startOfDay();
-        $endDate = CarbonImmutable::parse($validated['end_date'])->startOfDay();
+        $startDate = CarbonImmutable::parse($validated['start_date'], config('app.timezone'))->startOfDay();
+        $endDate = CarbonImmutable::parse($validated['end_date'], config('app.timezone'))->startOfDay();
 
         $startCalendar = CarbonImmutable::parse($startDate->toDateString(), 'UTC');
         $endCalendar = CarbonImmutable::parse($endDate->toDateString(), 'UTC');

@@ -61,7 +61,7 @@ class BookingRequestTest extends TestCase
 
     public function test_authenticated_verified_renter_can_submit_inclusive_multi_day_booking_request(): void
     {
-        $this->travelTo(CarbonImmutable::parse('2026-12-07 10:00:00', 'UTC'));
+        $this->travelTo(CarbonImmutable::parse('2026-12-07 10:00:00', 'Asia/Manila'));
 
         $owner = User::factory()->create();
         $renter = User::factory()->create();
@@ -96,7 +96,7 @@ class BookingRequestTest extends TestCase
 
     public function test_same_day_rental_starting_today_counts_as_one_rental_day(): void
     {
-        $this->travelTo(CarbonImmutable::parse('2026-12-07 18:30:00', 'UTC'));
+        $this->travelTo(CarbonImmutable::parse('2026-12-07 18:30:00', 'Asia/Manila'));
 
         $owner = User::factory()->create();
         $renter = User::factory()->create();
@@ -119,7 +119,7 @@ class BookingRequestTest extends TestCase
 
     public function test_server_computes_prices_with_decimal_precision_and_ignores_client_tampering(): void
     {
-        $this->travelTo(CarbonImmutable::parse('2026-12-07 08:00:00', 'UTC'));
+        $this->travelTo(CarbonImmutable::parse('2026-12-07 08:00:00', 'Asia/Manila'));
 
         $owner = User::factory()->create();
         $renter = User::factory()->create();
@@ -221,7 +221,7 @@ class BookingRequestTest extends TestCase
 
     public function test_start_date_cannot_be_in_the_past(): void
     {
-        $this->travelTo(CarbonImmutable::parse('2026-12-07 10:00:00', 'UTC'));
+        $this->travelTo(CarbonImmutable::parse('2026-12-07 10:00:00', 'Asia/Manila'));
 
         $owner = User::factory()->create();
         $renter = User::factory()->create();
@@ -241,7 +241,7 @@ class BookingRequestTest extends TestCase
 
     public function test_end_date_must_be_on_or_after_start_date(): void
     {
-        $this->travelTo(CarbonImmutable::parse('2026-12-07 10:00:00', 'UTC'));
+        $this->travelTo(CarbonImmutable::parse('2026-12-07 10:00:00', 'Asia/Manila'));
 
         $owner = User::factory()->create();
         $renter = User::factory()->create();
@@ -261,7 +261,7 @@ class BookingRequestTest extends TestCase
 
     public function test_multiple_bookings_including_overlapping_dates_are_allowed_in_phase_two(): void
     {
-        $this->travelTo(CarbonImmutable::parse('2026-12-07 10:00:00', 'UTC'));
+        $this->travelTo(CarbonImmutable::parse('2026-12-07 10:00:00', 'Asia/Manila'));
 
         $owner = User::factory()->create();
         $renterOne = User::factory()->create();
