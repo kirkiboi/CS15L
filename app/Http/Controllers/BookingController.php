@@ -4,20 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Models\Listing;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class BookingController extends Controller
 {
-    /**
-     * Store a newly submitted rental booking request for a listing.
-     */
-    public function store(Request $request, Listing $listing): RedirectResponse
+    private function ensureListingIsBookable(Listing $listing, User $user): void
     {
-        $user = $request->user();
-
         abort_if(
             $listing->archived_at !== null,
             404,
@@ -35,6 +33,137 @@ class BookingController extends Controller
             403,
             'This listing is currently unavailable for booking.'
         );
+    }
+
+    /**
+     * Display the dedicated rental request page for an available listing.
+     */
+    public function create(Request $request, Listing $listing): Response
+    {
+        $this->ensureListingIsBookable($listing, $request->user());
+
+        $listing->load([
+            'images',
+            'user:id,name',
+        ]);
+
+        return Inertia::render('bookings/create', [
+            'listing' => [
+                'id' => $listing->id,
+                'title' => $listing->title,
+                'brand' => $listing->brand,
+                'model' => $listing->model,
+                'category' => $listing->category,
+                'pickup_location' => $listing->pickup_location,
+                'price_per_day' => number_format((float) $listing->price_per_day, 2, '.', ''),
+                'status' => $listing->status,
+                'thumbnail' => $listing->images->first()?->image_path,
+                'owner' => $listing->user ? [
+                    'id' => $listing->user->id,
+                    'name' => $listing->user->name,
+                ] : null,
+            ],
+            'today' => CarbonImmutable::today('Asia/Manila')->toDateString(),
+        ]);
+    }
+
+    public function index(Request $request): Response
+    {
+        $bookings = $request->user()
+            ->rentalBookings()
+            ->with([
+                'listing.images',
+                'owner:id,name',
+            ])
+            ->latest()
+            ->get()
+            ->map(function (Booking $booking): array {
+                $listing = $booking->listing;
+                $isAccessible = $listing !== null
+                    && $listing->archived_at === null
+                    && $listing->status === 'available';
+
+                return [
+                    'id' => $booking->id,
+                    'start_date' => $booking->start_date->toDateString(),
+                    'end_date' => $booking->end_date->toDateString(),
+                    'daily_rate' => $booking->daily_rate,
+                    'total_price' => $booking->total_price,
+                    'status' => $booking->status,
+                    'created_at' => $booking->created_at?->toISOString(),
+                    'owner' => $booking->owner ? [
+                        'id' => $booking->owner->id,
+                        'name' => $booking->owner->name,
+                    ] : null,
+                    'listing' => $listing ? [
+                        'id' => $listing->id,
+                        'title' => $listing->title,
+                        'brand' => $listing->brand,
+                        'model' => $listing->model,
+                        'status' => $listing->status,
+                        'is_archived' => $listing->archived_at !== null,
+                        'is_accessible' => $isAccessible,
+                        'thumbnail' => $listing->images->first()?->image_path,
+                    ] : null,
+                ];
+            })
+            ->values();
+
+        return Inertia::render('bookings/index', [
+            'bookings' => $bookings,
+        ]);
+    }
+
+    public function incoming(Request $request): Response
+    {
+        $bookings = $request->user()
+            ->ownedBookings()
+            ->with([
+                'listing:id,title,brand,model,status,archived_at',
+                'listing.images:id,listing_id,image_path',
+                'renter:id,name',
+            ])
+            ->latest()
+            ->latest('id')
+            ->get()
+            ->map(function (Booking $booking): array {
+                $listing = $booking->listing;
+
+                return [
+                    'id' => $booking->id,
+                    'start_date' => $booking->start_date->toDateString(),
+                    'end_date' => $booking->end_date->toDateString(),
+                    'daily_rate' => $booking->daily_rate,
+                    'total_price' => $booking->total_price,
+                    'status' => $booking->status,
+                    'created_at' => $booking->created_at?->toISOString(),
+                    'renter' => $booking->renter ? [
+                        'id' => $booking->renter->id,
+                        'name' => $booking->renter->name,
+                    ] : null,
+                    'listing' => $listing ? [
+                        'id' => $listing->id,
+                        'title' => $listing->title,
+                        'brand' => $listing->brand,
+                        'model' => $listing->model,
+                        'status' => $listing->status,
+                        'is_archived' => $listing->archived_at !== null,
+                        'thumbnail' => $listing->images->first()?->image_path,
+                    ] : null,
+                ];
+            })
+            ->values();
+
+        return Inertia::render('bookings/incoming', [
+            'bookings' => $bookings,
+        ]);
+    }
+
+    public function store(Request $request, Listing $listing): RedirectResponse
+    {
+        $user = $request->user();
+
+        $this->ensureListingIsBookable($listing, $user);
 
         $validated = $request->validate([
             'start_date' => ['required', 'date', 'after_or_equal:today'],
@@ -71,5 +200,124 @@ class BookingController extends Controller
         ]);
 
         return to_route('listings.show', $listing);
+    }
+
+    /**
+     * Accept a pending incoming booking request if no accepted booking overlaps.
+     */
+    public function accept(Request $request, Booking $booking): RedirectResponse
+    {
+        $user = $request->user();
+
+        $result = DB::transaction(function () use ($booking, $user): string {
+            Listing::query()
+                ->whereKey($booking->listing_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $lockedBooking = Booking::query()
+                ->whereKey($booking->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless(
+                $lockedBooking->owner_id === $user->id,
+                403,
+                'You are not authorized to manage this booking.'
+            );
+
+            if (! $lockedBooking->isPending()) {
+                return 'not_pending';
+            }
+
+            $hasConflict = Booking::query()
+                ->where('listing_id', $lockedBooking->listing_id)
+                ->where('status', Booking::STATUS_ACCEPTED)
+                ->whereKeyNot($lockedBooking->id)
+                ->whereDate('start_date', '<=', $lockedBooking->end_date->toDateString())
+                ->whereDate('end_date', '>=', $lockedBooking->start_date->toDateString())
+                ->exists();
+
+            if ($hasConflict) {
+                return 'conflict';
+            }
+
+            $lockedBooking->update([
+                'status' => Booking::STATUS_ACCEPTED,
+            ]);
+
+            return 'accepted';
+        });
+
+        if ($result === 'not_pending') {
+            return $this->incomingErrorResponse('Only pending booking requests can be updated.');
+        }
+
+        if ($result === 'conflict') {
+            return $this->incomingErrorResponse(
+                'Cannot accept this request because its dates overlap with another accepted booking for this listing.'
+            );
+        }
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Booking request accepted!',
+        ]);
+
+        return to_route('bookings.incoming');
+    }
+
+    /**
+     * Decline a pending incoming booking request.
+     */
+    public function decline(Request $request, Booking $booking): RedirectResponse
+    {
+        $user = $request->user();
+
+        $result = DB::transaction(function () use ($booking, $user): string {
+            $lockedBooking = Booking::query()
+                ->whereKey($booking->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless(
+                $lockedBooking->owner_id === $user->id,
+                403,
+                'You are not authorized to manage this booking.'
+            );
+
+            if (! $lockedBooking->isPending()) {
+                return 'not_pending';
+            }
+
+            $lockedBooking->update([
+                'status' => Booking::STATUS_DECLINED,
+            ]);
+
+            return 'declined';
+        });
+
+        if ($result === 'not_pending') {
+            return $this->incomingErrorResponse('Only pending booking requests can be updated.');
+        }
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Booking request declined.',
+        ]);
+
+        return to_route('bookings.incoming');
+    }
+
+    private function incomingErrorResponse(string $message): RedirectResponse
+    {
+        Inertia::flash('toast', [
+            'type' => 'error',
+            'message' => $message,
+        ]);
+
+        return to_route('bookings.incoming')->withErrors([
+            'booking' => $message,
+        ]);
     }
 }
