@@ -66,9 +66,6 @@ class BookingController extends Controller
         ]);
     }
 
-    /**
-     * Display the authenticated renter's submitted booking requests.
-     */
     public function index(Request $request): Response
     {
         $bookings = $request->user()
@@ -112,6 +109,51 @@ class BookingController extends Controller
             ->values();
 
         return Inertia::render('bookings/index', [
+            'bookings' => $bookings,
+        ]);
+    }
+
+    public function incoming(Request $request): Response
+    {
+        $bookings = $request->user()
+            ->ownedBookings()
+            ->with([
+                'listing:id,title,brand,model,status,archived_at',
+                'listing.images:id,listing_id,image_path',
+                'renter:id,name',
+            ])
+            ->latest()
+            ->latest('id')
+            ->get()
+            ->map(function (Booking $booking): array {
+                $listing = $booking->listing;
+
+                return [
+                    'id' => $booking->id,
+                    'start_date' => $booking->start_date->toDateString(),
+                    'end_date' => $booking->end_date->toDateString(),
+                    'daily_rate' => $booking->daily_rate,
+                    'total_price' => $booking->total_price,
+                    'status' => $booking->status,
+                    'created_at' => $booking->created_at?->toISOString(),
+                    'renter' => $booking->renter ? [
+                        'id' => $booking->renter->id,
+                        'name' => $booking->renter->name,
+                    ] : null,
+                    'listing' => $listing ? [
+                        'id' => $listing->id,
+                        'title' => $listing->title,
+                        'brand' => $listing->brand,
+                        'model' => $listing->model,
+                        'status' => $listing->status,
+                        'is_archived' => $listing->archived_at !== null,
+                        'thumbnail' => $listing->images->first()?->image_path,
+                    ] : null,
+                ];
+            })
+            ->values();
+
+        return Inertia::render('bookings/incoming', [
             'bookings' => $bookings,
         ]);
     }

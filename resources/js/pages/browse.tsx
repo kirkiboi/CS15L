@@ -269,10 +269,15 @@ export default function Browse({ listings }: Props) {
                                                     label="My Listings"
                                                 />
                                             </Link>
-                                            <SidebarItem
-                                                icon={<ClipboardList />}
-                                                label="Rental Requests"
-                                            />
+                                            <Link
+                                                href="/incoming-bookings"
+                                                className="block"
+                                            >
+                                                <SidebarItem
+                                                    icon={<ClipboardList />}
+                                                    label="Rental Requests"
+                                                />
+                                            </Link>
                                         </div>
 
                                         <div className="space-y-2">
@@ -347,7 +352,7 @@ export default function Browse({ listings }: Props) {
                         )}
                     </nav>
                 </div>
-            </header>
+            </header >
 
             <main className="mx-auto max-w-6xl space-y-10 px-4 py-10">
                 <section className="space-y-3 text-center">
