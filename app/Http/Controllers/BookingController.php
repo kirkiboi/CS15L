@@ -8,6 +8,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -199,5 +200,124 @@ class BookingController extends Controller
         ]);
 
         return to_route('listings.show', $listing);
+    }
+
+    /**
+     * Accept a pending incoming booking request if no accepted booking overlaps.
+     */
+    public function accept(Request $request, Booking $booking): RedirectResponse
+    {
+        $user = $request->user();
+
+        $result = DB::transaction(function () use ($booking, $user): string {
+            Listing::query()
+                ->whereKey($booking->listing_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $lockedBooking = Booking::query()
+                ->whereKey($booking->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless(
+                $lockedBooking->owner_id === $user->id,
+                403,
+                'You are not authorized to manage this booking.'
+            );
+
+            if (! $lockedBooking->isPending()) {
+                return 'not_pending';
+            }
+
+            $hasConflict = Booking::query()
+                ->where('listing_id', $lockedBooking->listing_id)
+                ->where('status', Booking::STATUS_ACCEPTED)
+                ->whereKeyNot($lockedBooking->id)
+                ->whereDate('start_date', '<=', $lockedBooking->end_date->toDateString())
+                ->whereDate('end_date', '>=', $lockedBooking->start_date->toDateString())
+                ->exists();
+
+            if ($hasConflict) {
+                return 'conflict';
+            }
+
+            $lockedBooking->update([
+                'status' => Booking::STATUS_ACCEPTED,
+            ]);
+
+            return 'accepted';
+        });
+
+        if ($result === 'not_pending') {
+            return $this->incomingErrorResponse('Only pending booking requests can be updated.');
+        }
+
+        if ($result === 'conflict') {
+            return $this->incomingErrorResponse(
+                'Cannot accept this request because its dates overlap with another accepted booking for this listing.'
+            );
+        }
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Booking request accepted!',
+        ]);
+
+        return to_route('bookings.incoming');
+    }
+
+    /**
+     * Decline a pending incoming booking request.
+     */
+    public function decline(Request $request, Booking $booking): RedirectResponse
+    {
+        $user = $request->user();
+
+        $result = DB::transaction(function () use ($booking, $user): string {
+            $lockedBooking = Booking::query()
+                ->whereKey($booking->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless(
+                $lockedBooking->owner_id === $user->id,
+                403,
+                'You are not authorized to manage this booking.'
+            );
+
+            if (! $lockedBooking->isPending()) {
+                return 'not_pending';
+            }
+
+            $lockedBooking->update([
+                'status' => Booking::STATUS_DECLINED,
+            ]);
+
+            return 'declined';
+        });
+
+        if ($result === 'not_pending') {
+            return $this->incomingErrorResponse('Only pending booking requests can be updated.');
+        }
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Booking request declined.',
+        ]);
+
+        return to_route('bookings.incoming');
+    }
+
+    private function incomingErrorResponse(string $message): RedirectResponse
+    {
+        Inertia::flash('toast', [
+            'type' => 'error',
+            'message' => $message,
+        ]);
+
+        return to_route('bookings.incoming')->withErrors([
+            'booking' => $message,
+        ]);
     }
 }

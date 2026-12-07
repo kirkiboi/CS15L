@@ -1,15 +1,19 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import {
     AlertCircle,
     ArrowLeft,
     CalendarDays,
     Camera,
+    Check,
     ClipboardList,
     Clock,
     User,
+    X,
 } from 'lucide-react';
 
 type BookingStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | string;
@@ -127,6 +131,46 @@ function getStatusDisplay(status: BookingStatus): {
 }
 
 export default function IncomingBookings({ bookings }: Props) {
+    const { errors: pageErrors } = usePage<{
+        errors?: { booking?: string };
+    }>().props;
+    const [processingBooking, setProcessingBooking] = useState<{
+        id: number;
+        action: 'accept' | 'decline';
+    } | null>(null);
+    const [actionError, setActionError] = useState<{
+        bookingId: number;
+        message: string;
+    } | null>(null);
+
+    function handleAction(bookingId: number, action: 'accept' | 'decline') {
+        if (processingBooking !== null) {
+            return;
+        }
+
+        setActionError(null);
+        setProcessingBooking({ id: bookingId, action });
+
+        router.post(
+            `/bookings/${bookingId}/${action}`,
+            {},
+            {
+                preserveScroll: true,
+                onError: (errors) => {
+                    if (errors.booking) {
+                        setActionError({
+                            bookingId,
+                            message: errors.booking,
+                        });
+                    }
+                },
+                onFinish: () => {
+                    setProcessingBooking(null);
+                },
+            },
+        );
+    }
+
     return (
         <>
             <Head title="LetMeSee" />
@@ -166,7 +210,12 @@ export default function IncomingBookings({ bookings }: Props) {
                     />
 
                     <div>
-
+                        {pageErrors?.booking && !actionError && (
+                            <div className="mb-4 flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                                <AlertCircle className="size-4 shrink-0" />
+                                <span>{pageErrors.booking}</span>
+                            </div>
+                        )}
 
                         {bookings.length === 0 ? (
                             <div className="flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-16 text-center">
@@ -205,6 +254,20 @@ export default function IncomingBookings({ bookings }: Props) {
                                             : listing.status !== 'available'
                                                 ? 'Listing is currently unavailable'
                                                 : null;
+
+                                    const isPending = booking.status === 'pending';
+                                    const isAccepting =
+                                        processingBooking?.id === booking.id &&
+                                        processingBooking.action === 'accept';
+                                    const isDeclining =
+                                        processingBooking?.id === booking.id &&
+                                        processingBooking.action === 'decline';
+                                    const isAnyProcessing =
+                                        processingBooking !== null;
+                                    const cardError =
+                                        actionError?.bookingId === booking.id
+                                            ? actionError.message
+                                            : null;
 
                                     return (
                                         <div
@@ -301,11 +364,20 @@ export default function IncomingBookings({ bookings }: Props) {
                                                             </span>
                                                         </p>
                                                     )}
+
+                                                    {cardError && (
+                                                        <p className="flex items-center gap-1.5 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
+                                                            <AlertCircle className="size-3.5 shrink-0" />
+                                                            <span>
+                                                                {cardError}
+                                                            </span>
+                                                        </p>
+                                                    )}
                                                 </div>
                                             </div>
 
-                                            <div className="flex shrink-0 flex-row items-center justify-between gap-4 border-t border-border pt-3 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
-                                                <div className="space-y-0.5 sm:text-right">
+                                            <div className="flex shrink-0 flex-col gap-3 border-t border-border pt-3 sm:items-end sm:border-t-0 sm:pt-0">
+                                                <div className="flex items-baseline justify-between gap-2 sm:block sm:space-y-0.5 sm:text-right">
                                                     <p className="text-xs text-muted-foreground">
                                                         ₱
                                                         {formatPrice(
@@ -320,6 +392,73 @@ export default function IncomingBookings({ bookings }: Props) {
                                                         )}
                                                     </p>
                                                 </div>
+
+                                                {isPending && (
+                                                    <div className="flex items-center gap-2">
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            disabled={
+                                                                isAnyProcessing
+                                                            }
+                                                            onClick={() =>
+                                                                handleAction(
+                                                                    booking.id,
+                                                                    'accept',
+                                                                )
+                                                            }
+                                                            className="flex-1 gap-1.5 bg-emerald-600 text-white hover:cursor-pointer hover:bg-emerald-700 sm:flex-initial"
+                                                        >
+                                                            {isAccepting ? (
+                                                                <>
+                                                                    <Spinner className="size-3.5" />
+                                                                    <span>
+                                                                        Accepting…
+                                                                    </span>
+                                                                </>
+                                                            ) : (
+                                                                <>
+                                                                    <Check className="size-3.5" />
+                                                                    <span>
+                                                                        Accept
+                                                                    </span>
+                                                                </>
+                                                            )}
+                                                        </Button>
+
+                                                        <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                            size="sm"
+                                                            disabled={
+                                                                isAnyProcessing
+                                                            }
+                                                            onClick={() =>
+                                                                handleAction(
+                                                                    booking.id,
+                                                                    'decline',
+                                                                )
+                                                            }
+                                                            className="flex-1 gap-1.5 text-destructive hover:cursor-pointer hover:bg-destructive/10 hover:text-destructive sm:flex-initial"
+                                                        >
+                                                            {isDeclining ? (
+                                                                <>
+                                                                    <Spinner className="size-3.5" />
+                                                                    <span>
+                                                                        Declining…
+                                                                    </span>
+                                                                </>
+                                                            ) : (
+                                                                <>
+                                                                    <X className="size-3.5" />
+                                                                    <span>
+                                                                        Decline
+                                                                    </span>
+                                                                </>
+                                                            )}
+                                                        </Button>
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
                                     );
