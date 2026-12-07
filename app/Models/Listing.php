@@ -67,4 +67,9 @@ class Listing extends Model
     {
         return $this->hasMany(Conversation::class);
     }
+
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
+    }
 }
