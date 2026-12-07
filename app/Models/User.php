@@ -92,4 +92,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         return $this->hasMany(Message::class, 'sender_id');
     }
+
+    public function ownedBookings(): HasMany
+    {
+        return $this->hasMany(Booking::class, 'owner_id');
+    }
+
+    public function rentalBookings(): HasMany
+    {
+        return $this->hasMany(Booking::class, 'renter_id');
+    }
 }
