@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\EmailVerificationCodeController;
+use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\ListingController;
@@ -33,6 +34,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('listings/{listing}/messages', [ConversationController::class, 'start'])->whereNumber('listing')->name('listings.messages.start');
     Route::get('messages/{conversation}', [ConversationController::class, 'show'])->whereNumber('conversation')->name('messages.show');
     Route::post('messages/{conversation}', [ConversationController::class, 'storeMessage'])->whereNumber('conversation')->middleware('throttle:30,1')->name('messages.store');
+    Route::post('listings/{listing}/bookings', [BookingController::class, 'store'])->whereNumber('listing')->name('listings.bookings.store');
 
 });
 Route::inertia('/account', 'account')->middleware('auth')->name('account');
