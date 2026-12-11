@@ -217,10 +217,15 @@ export default function Browse({ listings }: Props) {
                                             <p className="px-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                                                 Discover
                                             </p>
-                                            <SidebarItem
-                                                icon={<Camera />}
-                                                label="Browse Cameras"
-                                            />
+                                            <Link
+                                                href="/"
+                                                className="block"
+                                            >
+                                                <SidebarItem
+                                                    icon={<Camera />}
+                                                    label="Browse Cameras"
+                                                />
+                                            </Link>
                                             <Link
                                                 href="/favorites"
                                                 className="block"
