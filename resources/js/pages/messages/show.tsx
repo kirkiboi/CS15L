@@ -5,14 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Spinner } from '@/components/ui/spinner';
 import InputError from '@/components/input-error';
-import {
-    ArrowLeft,
-    Camera,
-    Send,
-    ExternalLink,
-    CheckCheck,
-    MessageCircle,
-} from 'lucide-react';
+import { ArrowLeft, Camera, Send, CheckCheck, MessageCircle } from 'lucide-react';
 
 type ListingSnippet = {
     id: number;
@@ -71,24 +64,14 @@ function formatMessageDate(isoString: string): string {
 
 function getInitials(name: string): string {
     return (
-        name
-            .trim()
-            .split(/\s+/)
-            .filter(Boolean)
-            .slice(0, 2)
-            .map((part) => part[0])
-            .join('')
-            .toUpperCase() || '?'
+        name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || '?'
     );
 }
 
 export default function ConversationShow({ conversation }: Props) {
     const { listing, other_user, messages, is_two_way } = conversation;
     const messagesEndRef = useRef<HTMLDivElement>(null);
-
-    const { data, setData, post, processing, reset, errors } = useForm({
-        body: '',
-    });
+    const { data, setData, post, processing, reset, errors } = useForm({ body: '', });
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -100,9 +83,7 @@ export default function ConversationShow({ conversation }: Props) {
 
         post(`/messages/${conversation.id}`, {
             preserveScroll: true,
-            onSuccess: () => {
-                reset('body');
-            },
+            onSuccess: () => { reset('body'); },
         });
     }
 
@@ -115,14 +96,13 @@ export default function ConversationShow({ conversation }: Props) {
 
     return (
         <>
-            <Head title={`Chat with ${conversation.other_user.name} - LetMeSee`} />
+            <Head title={`Chat with ${conversation.other_user.name}`} />
 
             <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur">
                 <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
                     <Link
                         href="/"
-                        className="text-xl font-bold tracking-tight text-foreground"
-                    >
+                        className="text-xl font-bold tracking-tight text-foreground">
                         LetMeSee
                     </Link>
                 </div>
@@ -134,8 +114,7 @@ export default function ConversationShow({ conversation }: Props) {
                         asChild
                         variant="outline"
                         size="sm"
-                        className="gap-2"
-                    >
+                        className="gap-2">
                         <Link href="/messages">
                             <ArrowLeft className="size-4" />
                             Back to Inbox
@@ -161,16 +140,14 @@ export default function ConversationShow({ conversation }: Props) {
                                         {is_two_way ? (
                                             <Badge
                                                 variant="outline"
-                                                className="gap-1 text-[11px] text-muted-foreground"
-                                            >
+                                                className="gap-1 text-[11px] text-muted-foreground">
                                                 <CheckCheck className="size-3 text-emerald-600" />
                                                 Rent Request Enabled
                                             </Badge>
                                         ) : (
                                             <Badge
                                                 variant="outline"
-                                                className="text-[11px] text-muted-foreground"
-                                            >
+                                                className="text-[11px] text-muted-foreground">
                                                 Rent Request Disabled
                                             </Badge>
                                         )}
@@ -178,55 +155,60 @@ export default function ConversationShow({ conversation }: Props) {
                                 </div>
                             </div>
 
-                            {listing && (
-                                <div className="flex items-center gap-3 rounded-lg border border-border bg-card p-2 sm:max-w-xs">
-                                    <div className="relative size-12 shrink-0 overflow-hidden rounded-md bg-muted">
-                                        {listing.thumbnail ? (
-                                            <img
-                                                src={`/storage/${listing.thumbnail}`}
-                                                alt={listing.title}
-                                                className="size-full object-cover"
-                                            />
-                                        ) : (
-                                            <div className="flex size-full items-center justify-center">
-                                                <Camera className="size-5 text-muted-foreground/40" />
-                                            </div>
-                                        )}
+                            {listing && (() => {
+                                const isUnavailable = listing.is_archived || listing.status === 'unavailable';
+                                const thumbnailContent = listing.thumbnail ? (
+                                    <img
+                                        src={`/storage/${listing.thumbnail}`}
+                                        alt={listing.title}
+                                        className={`size-full object-cover ${!isUnavailable ? 'transition-transform duration-200 group-hover:scale-105' : listing.is_archived ? 'grayscale-[35%]' : ''}`}
+                                    />
+                                ) : (
+                                    <div className="flex size-full items-center justify-center transition-colors group-hover:bg-muted/70">
+                                        <Camera className="size-5 text-muted-foreground/40" />
                                     </div>
+                                );
 
-                                    <div className="min-w-0 flex-1">
-                                        <p className="line-clamp-1 text-xs font-semibold text-foreground">
-                                            {listing.title}
-                                        </p>
-                                        <p className="text-xs font-bold text-foreground">
-                                            ₱
-                                            {Number(
-                                                listing.price_per_day,
-                                            ).toLocaleString('en-PH')}
-                                            <span className="font-normal text-muted-foreground">
-                                                {' '}
-                                                / day
-                                            </span>
-                                        </p>
-                                        {listing.is_archived || listing.status === 'unavailable' ? (
-                                            <Badge
-                                                variant="outline"
-                                                className="mt-0.5 text-[10px]"
-                                            >
-                                                Unavailable for rent
-                                            </Badge>
-                                        ) : (
+                                return (
+                                    <div className="flex items-center gap-3 rounded-lg border border-border bg-card p-2 sm:max-w-xs">
+                                        {!isUnavailable ? (
                                             <Link
                                                 href={`/listings/${listing.id}`}
                                                 target="_blank"
-                                                className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-primary"
-                                            >
-                                                <span>View listing</span>
+                                                rel="noopener noreferrer"
+                                                aria-label={`View ${listing.title}`}
+                                                className="group relative size-12 shrink-0 overflow-hidden rounded-md bg-muted focus:ring-2 focus:ring-primary focus:outline-none">
+                                                {thumbnailContent}
                                             </Link>
+                                        ) : (
+                                            <div className="relative size-12 shrink-0 overflow-hidden rounded-md bg-muted">
+                                                {thumbnailContent}
+                                            </div>
                                         )}
+
+                                        <div className="min-w-0 flex-1">
+                                            <p className="line-clamp-1 text-xs font-semibold text-foreground">
+                                                {listing.title}
+                                            </p>
+                                            <p className="text-xs font-bold text-foreground">
+                                                ₱
+                                                {Number(listing.price_per_day).toLocaleString('en-PH')}
+                                                <span className="font-normal text-muted-foreground">
+                                                    {' '}
+                                                    / day
+                                                </span>
+                                            </p>
+                                            {isUnavailable && (
+                                                <Badge
+                                                    variant="outline"
+                                                    className="mt-0.5 text-[10px]">
+                                                    Unavailable for rent
+                                                </Badge>
+                                            )}
+                                        </div>
                                     </div>
-                                </div>
-                            )}
+                                );
+                            })()}
                         </div>
                     </div>
 
@@ -240,44 +222,27 @@ export default function ConversationShow({ conversation }: Props) {
                             </div>
                         ) : (
                             messages.map((message, index) => {
-                                const showDateSeparator =
-                                    index === 0 ||
-                                    formatMessageDate(message.created_at) !==
-                                    formatMessageDate(
-                                        messages[index - 1].created_at,
-                                    );
+                                const showDateSeparator = index === 0 || formatMessageDate(message.created_at) !== formatMessageDate(messages[index - 1].created_at,);
 
                                 return (
                                     <div key={message.id} className="space-y-2">
                                         {showDateSeparator && (
                                             <div className="my-2 flex items-center justify-center">
                                                 <span className="rounded-full bg-muted px-3 py-1 text-[11px] font-medium text-muted-foreground">
-                                                    {formatMessageDate(
-                                                        message.created_at,
-                                                    )}
+                                                    {formatMessageDate(message.created_at,)}
                                                 </span>
                                             </div>
                                         )}
 
                                         <div
-                                            className={`flex flex-col ${message.is_from_me
-                                                ? 'items-end'
-                                                : 'items-start'
-                                                }`}
-                                        >
+                                            className={`flex flex-col ${message.is_from_me ? 'items-end' : 'items-start'}`}>
                                             <div
-                                                className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-line shadow-xs ${message.is_from_me
-                                                    ? 'rounded-tr-xs bg-primary text-primary-foreground'
-                                                    : 'rounded-tl-xs border border-border bg-muted/80 text-foreground'
-                                                    } max-w-[85%] sm:max-w-[70%]`}
-                                            >
+                                                className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-line shadow-xs ${message.is_from_me ? 'rounded-tr-xs bg-primary text-primary-foreground' : 'rounded-tl-xs border border-border bg-muted/80 text-foreground'} max-w-[85%] sm:max-w-[70%]`}>
                                                 {message.body}
                                             </div>
 
                                             <span className="mt-1 px-1 text-[11px] text-muted-foreground">
-                                                {formatMessageTime(
-                                                    message.created_at,
-                                                )}
+                                                {formatMessageTime(message.created_at,)}
                                             </span>
                                         </div>
                                     </div>
@@ -304,8 +269,7 @@ export default function ConversationShow({ conversation }: Props) {
                                 <Button
                                     type="submit"
                                     disabled={processing || data.body.trim() === ''}
-                                    className="px-4 hover:cursor-pointer"
-                                >
+                                    className="px-4 hover:cursor-pointer">
                                     {processing ? (
                                         <Spinner className="size-4" />
                                     ) : (
