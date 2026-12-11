@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Booking;
 use App\Models\Listing;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Inertia;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -13,6 +14,12 @@ use Tests\TestCase;
 class BookingDecisionTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo(CarbonImmutable::parse('2026-12-07 10:00:00', config('app.timezone')));
+    }
 
     private function createListing(User $owner, array $overrides = []): Listing
     {
@@ -343,5 +350,89 @@ class BookingDecisionTest extends TestCase
             ->assertRedirect(route('bookings.incoming'));
 
         $this->assertSame(Booking::STATUS_ACCEPTED, $listingTwoBooking->fresh()->status);
+    }
+
+    public function test_owner_cannot_accept_booking_starting_today_in_application_timezone_and_it_is_cancelled(): void
+    {
+        // 2026-12-11 01:00 Asia/Manila is still 2026-12-10 17:00 UTC.
+        $this->travelTo(CarbonImmutable::parse('2026-12-11 01:00:00', 'Asia/Manila'));
+
+        $owner = User::factory()->create();
+        $renter = User::factory()->create();
+        $listing = $this->createListing($owner);
+        $booking = $this->createBooking($listing, $renter, [
+            'start_date' => '2026-12-11',
+            'end_date' => '2026-12-13',
+            'status' => Booking::STATUS_PENDING,
+        ]);
+
+        $response = $this->actingAs($owner)->post(route('bookings.accept', $booking));
+
+        $response->assertRedirect(route('bookings.incoming'));
+        $response->assertSessionHasErrors('booking');
+        $this->assertSame([
+            'toast' => [
+                'type' => 'error',
+                'message' => 'This booking request was cancelled automatically because its start date is today or has already passed.',
+            ],
+        ], Inertia::getFlashed());
+        $this->assertSame(Booking::STATUS_CANCELLED, $booking->fresh()->status);
+    }
+
+    public function test_owner_cannot_accept_booking_with_past_start_date_and_it_is_cancelled(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-11 13:00:00', 'Asia/Manila'));
+
+        $owner = User::factory()->create();
+        $renter = User::factory()->create();
+        $listing = $this->createListing($owner);
+        $booking = $this->createBooking($listing, $renter, [
+            'start_date' => '2026-12-10',
+            'end_date' => '2026-12-12',
+            'status' => Booking::STATUS_PENDING,
+        ]);
+
+        $response = $this->actingAs($owner)->post(route('bookings.accept', $booking));
+
+        $response->assertRedirect(route('bookings.incoming'));
+        $response->assertSessionHasErrors('booking');
+        $this->assertSame(Booking::STATUS_CANCELLED, $booking->fresh()->status);
+    }
+
+    public function test_owner_can_accept_booking_starting_tomorrow_in_application_timezone(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-11 23:50:00', 'Asia/Manila'));
+
+        $owner = User::factory()->create();
+        $renter = User::factory()->create();
+        $listing = $this->createListing($owner);
+        $booking = $this->createBooking($listing, $renter, [
+            'start_date' => '2026-12-12',
+            'end_date' => '2026-12-14',
+            'status' => Booking::STATUS_PENDING,
+        ]);
+
+        $response = $this->actingAs($owner)->post(route('bookings.accept', $booking));
+        $response->assertRedirect(route('bookings.incoming'));
+        $this->assertSame(Booking::STATUS_ACCEPTED, $booking->fresh()->status);
+    }
+
+    public function test_unauthorized_user_cannot_trigger_auto_cancellation_of_expired_pending_booking(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-11 13:00:00', 'Asia/Manila'));
+
+        $owner = User::factory()->create();
+        $otherOwner = User::factory()->create();
+        $renter = User::factory()->create();
+        $listing = $this->createListing($owner);
+        $booking = $this->createBooking($listing, $renter, [
+            'start_date' => '2026-12-11',
+            'end_date' => '2026-12-12',
+            'status' => Booking::STATUS_PENDING,
+        ]);
+
+        $this->actingAs($renter)->post(route('bookings.accept', $booking))->assertForbidden();
+        $this->actingAs($otherOwner)->post(route('bookings.accept', $booking))->assertForbidden();
+        $this->assertSame(Booking::STATUS_PENDING, $booking->fresh()->status);
     }
 }

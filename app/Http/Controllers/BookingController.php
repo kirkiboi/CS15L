@@ -230,6 +230,16 @@ class BookingController extends Controller
                 return 'not_pending';
             }
 
+            $today = CarbonImmutable::today(config('app.timezone'))->toDateString();
+
+            if ($lockedBooking->start_date->toDateString() <= $today) {
+                $lockedBooking->update([
+                    'status' => Booking::STATUS_CANCELLED,
+                ]);
+
+                return 'expired';
+            }
+
             $hasConflict = Booking::query()
                 ->where('listing_id', $lockedBooking->listing_id)
                 ->where('status', Booking::STATUS_ACCEPTED)
@@ -250,11 +260,19 @@ class BookingController extends Controller
         });
 
         if ($result === 'not_pending') {
-            return $this->incomingErrorResponse('Only pending booking requests can be updated.');
+            return $this->bookingErrorResponse('bookings.incoming', 'Only pending booking requests can be updated.');
+        }
+
+        if ($result === 'expired') {
+            return $this->bookingErrorResponse(
+                'bookings.incoming',
+                'This booking request was cancelled automatically because its start date is today or has already passed.'
+            );
         }
 
         if ($result === 'conflict') {
-            return $this->incomingErrorResponse(
+            return $this->bookingErrorResponse(
+                'bookings.incoming',
                 'Cannot accept this request because its dates overlap with another accepted booking for this listing.'
             );
         }
@@ -298,7 +316,7 @@ class BookingController extends Controller
         });
 
         if ($result === 'not_pending') {
-            return $this->incomingErrorResponse('Only pending booking requests can be updated.');
+            return $this->bookingErrorResponse('bookings.incoming', 'Only pending booking requests can be updated.');
         }
 
         Inertia::flash('toast', [
@@ -309,14 +327,57 @@ class BookingController extends Controller
         return to_route('bookings.incoming');
     }
 
-    private function incomingErrorResponse(string $message): RedirectResponse
+    // cancel booking loginc
+    public function cancel(Request $request, Booking $booking): RedirectResponse
+    {
+        $user = $request->user();
+
+        $result = DB::transaction(function () use ($booking, $user): string {
+            $lockedBooking = Booking::query()
+                ->whereKey($booking->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless(
+                $lockedBooking->renter_id === $user->id,
+                403,
+                'You are not authorized to cancel this booking.'
+            );
+
+            if (! $lockedBooking->isPending() && ! $lockedBooking->isAccepted()) {
+                return 'cannot_cancel';
+            }
+
+            $lockedBooking->update([
+                'status' => Booking::STATUS_CANCELLED,
+            ]);
+
+            return 'cancelled';
+        });
+
+        if ($result === 'cannot_cancel') {
+            return $this->bookingErrorResponse(
+                'bookings.index',
+                'Only pending or accepted bookings can be cancelled.'
+            );
+        }
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Booking cancelled successfully.',
+        ]);
+
+        return to_route('bookings.index');
+    }
+
+    private function bookingErrorResponse(string $route, string $message): RedirectResponse
     {
         Inertia::flash('toast', [
             'type' => 'error',
             'message' => $message,
         ]);
 
-        return to_route('bookings.incoming')->withErrors([
+        return to_route($route)->withErrors([
             'booking' => $message,
         ]);
     }
