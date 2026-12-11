@@ -193,13 +193,6 @@ export default function ListingShow({
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <Badge
-                                        variant="outline"
-                                        className="gap-1 font-medium"
-                                    >
-                                        <Tag className="size-3" />
-                                        {listing.category}
-                                    </Badge>
-                                    <Badge
                                         variant={
                                             isAvailable
                                                 ? 'default'
@@ -257,15 +250,6 @@ export default function ListingShow({
                                 <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                                     {listing.title}
                                 </h1>
-                                <p className="mt-1 text-base text-muted-foreground">
-                                    {listing.brand} {listing.model}
-                                </p>
-                                {listing.pickup_location && (
-                                    <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
-                                        <MapPin className="size-4 shrink-0 text-muted-foreground" />
-                                        <span>{listing.pickup_location}</span>
-                                    </p>
-                                )}
                             </div>
 
                             <div className="mt-4 rounded-lg bg-muted/60 p-4">
@@ -289,6 +273,14 @@ export default function ListingShow({
                             </h2>
 
                             <dl className="grid grid-cols-2 gap-4 text-sm">
+                                <div>
+                                    <dt className="text-xs font-medium text-muted-foreground uppercase">
+                                        Category
+                                    </dt>
+                                    <dt>
+                                        {listing.category}
+                                    </dt>
+                                </div>
                                 <div>
                                     <dt className="text-xs font-medium text-muted-foreground uppercase">
                                         Brand
@@ -321,7 +313,6 @@ export default function ListingShow({
                                         Condition
                                     </dt>
                                     <dd className="mt-1 flex items-center gap-1 font-medium text-foreground capitalize">
-                                        <ShieldCheck className="size-3.5 text-muted-foreground" />
                                         {listing.condition}
                                     </dd>
                                 </div>
