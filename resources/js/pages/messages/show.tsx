@@ -148,7 +148,7 @@ export default function ConversationShow({ conversation }: Props) {
                                             <Badge
                                                 variant="outline"
                                                 className="text-[11px] text-muted-foreground">
-                                                Rent Request Disabled
+                                                Rent Request Disabled.
                                             </Badge>
                                         )}
                                     </div>
@@ -218,6 +218,8 @@ export default function ConversationShow({ conversation }: Props) {
                                 <MessageCircle className="mb-3 size-10 opacity-30" />
                                 <p className="text-sm font-medium">
                                     No messages in this conversation yet.
+                                    <br />
+                                    Two-way conversation is required to enable rental request.
                                 </p>
                             </div>
                         ) : (
