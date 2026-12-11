@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
 import { ArrowLeft, Camera, Heart, MapPin, AlertCircle } from 'lucide-react';
+import { Tag } from 'lucide-react';
 
 type ListingImage = {
     id: number;
@@ -157,18 +158,16 @@ export default function FavoritesPage({ favorites }: Props) {
 
                                                 <div className="space-y-2 p-4">
                                                     <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                                                        {listing.category}
+                                                        <Badge
+                                                            variant="outline"
+                                                            className="gap-1 font-medium">
+                                                            <Tag className="size-3" />
+                                                            {listing.category}
+                                                        </Badge>
                                                     </span>
-
-                                                    <h3 className="line-clamp-1 leading-tight font-semibold text-foreground">
+                                                    <h3 className="mt-2 line-clamp-1 leading-tight font-semibold text-foreground">
                                                         {listing.title}
                                                     </h3>
-
-                                                    <p className="text-sm text-muted-foreground">
-                                                        {listing.brand}{' '}
-                                                        {listing.model}
-                                                    </p>
-
                                                     {listing.pickup_location && (
                                                         <p className="flex items-center gap-1 text-xs text-muted-foreground">
                                                             <MapPin className="size-3.5 shrink-0" />
