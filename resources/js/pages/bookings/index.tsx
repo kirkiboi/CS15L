@@ -135,7 +135,6 @@ export default function BookingsIndex({ bookings }: Props) {
     return (
         <>
             <Head title="My Bookings" />
-
             <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur">
                 <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
                     <Link
@@ -157,7 +156,6 @@ export default function BookingsIndex({ bookings }: Props) {
                         <h2 className="mb-4 text-lg font-semibold text-foreground">
                             Submitted Requests ({bookings.length})
                         </h2>
-
                         {pageErrors?.booking && !actionError && (
                             <div className="mb-4 flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
                                 <AlertCircle className="size-4 shrink-0" />
@@ -168,17 +166,12 @@ export default function BookingsIndex({ bookings }: Props) {
                         {bookings.length === 0 ? (
                             <div className="flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-16 text-center">
                                 <CalendarDays className="mb-4 size-12 text-muted-foreground opacity-30" />
-
                                 <h3 className="text-lg font-semibold text-foreground">
                                     No booking requests yet
                                 </h3>
-
                                 <p className="mt-2 max-w-md text-sm text-muted-foreground">
-                                    Your submitted rental booking requests will
-                                    appear here once you request to rent camera
-                                    equipment.
+                                    Your submitted rental booking requests will appear here once you request to rent camera equipment.
                                 </p>
-
                                 <Button asChild className="mt-6">
                                     <Link href="/">Browse Listings</Link>
                                 </Button>
@@ -187,12 +180,8 @@ export default function BookingsIndex({ bookings }: Props) {
                             <div className="space-y-4">
                                 {bookings.map((booking) => {
                                     const listing = booking.listing;
-                                    const statusInfo = getStatusDisplay(
-                                        booking.status,
-                                    );
-                                    const canViewListing = Boolean(
-                                        listing?.is_accessible,
-                                    );
+                                    const statusInfo = getStatusDisplay(booking.status,);
+                                    const canViewListing = Boolean(listing?.is_accessible,);
                                     const canCancel = booking.status === 'pending' || booking.status === 'accepted';
                                     const cardError = actionError?.bookingId === booking.id ? actionError.message : null;
                                     const availabilityNote = !listing ? 'Listing no longer exists' : listing.is_archived ? 'Listing archived by owner' : listing.status !== 'available' ? 'Listing currently unavailable' : null;
@@ -368,7 +357,7 @@ export default function BookingsIndex({ bookings }: Props) {
                                                                             {isCancelling && cancellingId === booking.id ? (
                                                                                 <>
                                                                                     <Spinner className="mr-1.5" />
-                                                                                    Cancelling…
+                                                                                    Confirm Cancel
                                                                                 </>
                                                                             ) : (
                                                                                 'Confirm Cancel'
