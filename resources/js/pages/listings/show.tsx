@@ -2,7 +2,6 @@ import { Head, Link, usePage, router } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Spinner } from '@/components/ui/spinner';
 import { Camera, User, MapPin, Heart, MessageCircle, CalendarDays, ChevronLeft, ChevronRight, Expand, } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle, } from '@/components/ui/dialog';
 type ListingImage = {
@@ -64,7 +63,17 @@ export default function ListingShow({
     const [favorited, setFavorited] = useState(isFavorited);
     const [isToggling, setIsToggling] = useState(false);
     const [isStartingConversation, setIsStartingConversation] = useState(false);
+    const [isRequestingRent, setIsRequestingRent] = useState(false);
 
+    function handleRequestToRent() {
+        if (isRequestingRent) return;
+
+        setIsRequestingRent(true);
+        router.visit(
+            auth.user ? `/listings/${listing.id}/bookings/create` : '/login',
+            { onFinish: () => setIsRequestingRent(false), },
+        );
+    }
     useEffect(() => {
         setFavorited(isFavorited);
     }, [isFavorited]);
@@ -337,17 +346,10 @@ export default function ListingShow({
                                             disabled={isStartingConversation}
                                             onClick={handleStartConversation}
                                             className="w-full gap-2 hover:cursor-pointer">
-                                            {isStartingConversation ? (
-                                                <>
-                                                    <Spinner className="size-4" />
-                                                    <span>Opening Conversation…</span>
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <MessageCircle className="size-4" />
-                                                    <span>Message Owner</span>
-                                                </>
-                                            )}
+                                            <>
+                                                <MessageCircle className="size-4" />
+                                                <span>Message Owner</span>
+                                            </>
                                         </Button>
                                     )}
                                     {!isAvailable || listing.archived_at ? (
@@ -359,23 +361,14 @@ export default function ListingShow({
                                             <CalendarDays className="size-4" />
                                             <span>Unavailable for Rent</span>
                                         </Button>
-                                    ) : !auth.user ? (
-                                        <Button
-                                            asChild
-                                            className="w-full gap-2 hover:cursor-pointer">
-                                            <Link href="/login">
-                                                <CalendarDays className="size-4" />
-                                                <span>Request to Rent</span>
-                                            </Link>
-                                        </Button>
                                     ) : (
                                         <Button
-                                            asChild
+                                            type="button"
+                                            disabled={isRequestingRent}
+                                            onClick={handleRequestToRent}
                                             className="w-full gap-2 hover:cursor-pointer">
-                                            <Link href={`/listings/${listing.id}/bookings/create`}>
-                                                <CalendarDays className="size-4" />
-                                                <span>Request to Rent</span>
-                                            </Link>
+                                            <CalendarDays className="size-4" />
+                                            <span>Request to Rent</span>
                                         </Button>
                                     )}
                                 </div>
