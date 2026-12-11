@@ -294,6 +294,7 @@ export default function BookingsIndex({ bookings }: Props) {
                                                     >
                                                         <Link
                                                             href={`/listings/${listing.id}`}
+                                                            target='blank'
                                                         >
                                                             View Listing
                                                             <ExternalLink className="size-3.5" />

@@ -115,7 +115,7 @@ export default function MessagesIndex({ conversations }: Props) {
                 <div className="space-y-6">
                     <Heading
                         title="Messages"
-                        description="Conversations with equipment owners and renters."
+                        description=""
                     />
 
                     {conversations.length === 0 ? (
