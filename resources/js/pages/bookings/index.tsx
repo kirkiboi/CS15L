@@ -111,7 +111,7 @@ function getStatusDisplay(status: BookingStatus): {
 export default function BookingsIndex({ bookings }: Props) {
     return (
         <>
-            <Head title="My Bookings - LetMeSee" />
+            <Head title="My Bookings" />
 
             <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur">
                 <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
@@ -234,38 +234,23 @@ export default function BookingsIndex({ bookings }: Props) {
                                                             {statusInfo.label}
                                                         </Badge>
                                                     </div>
-
-                                                    {listing && (
-                                                        <p className="text-sm text-muted-foreground">
-                                                            {listing.brand}{' '}
-                                                            {listing.model}
-                                                        </p>
-                                                    )}
-
-                                                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-muted-foreground">
+                                                    {/* owner information and date sa rent */}
+                                                    <div className="flex flex-col gap-y-1.5 text-sm text-muted-foreground">
                                                         <span className="flex items-center gap-1.5">
                                                             <User className="size-3.5 shrink-0" />
                                                             <span>
                                                                 Owner:{' '}
                                                                 <span className="font-medium text-foreground">
-                                                                    {booking
-                                                                        .owner
-                                                                        ?.name ??
-                                                                        'Unknown owner'}
+                                                                    {booking.owner?.name ?? 'Unknown owner'}
                                                                 </span>
                                                             </span>
                                                         </span>
 
                                                         <span className="flex items-center gap-1.5">
                                                             <CalendarDays className="size-3.5 shrink-0" />
-                                                            <span>
-                                                                {formatDate(
-                                                                    booking.start_date,
-                                                                )}{' '}
-                                                                –{' '}
-                                                                {formatDate(
-                                                                    booking.end_date,
-                                                                )}
+                                                            Rent Date:{' '}
+                                                            <span className="font-medium text-foreground">
+                                                                {formatDate(booking.start_date)} – {formatDate(booking.end_date)}
                                                             </span>
                                                         </span>
                                                     </div>
@@ -309,6 +294,7 @@ export default function BookingsIndex({ bookings }: Props) {
                                                     >
                                                         <Link
                                                             href={`/listings/${listing.id}`}
+                                                            target='blank'
                                                         >
                                                             View Listing
                                                             <ExternalLink className="size-3.5" />
