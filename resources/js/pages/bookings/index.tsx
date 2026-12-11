@@ -1,15 +1,11 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import Heading from '@/components/heading';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    AlertCircle,
-    ArrowLeft,
-    CalendarDays,
-    Camera,
-    ExternalLink,
-    User,
-} from 'lucide-react';
+import { Spinner } from '@/components/ui/spinner';
+import { AlertCircle, ArrowLeft, CalendarDays, Camera, ExternalLink, User, } from 'lucide-react';
 
 type BookingStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | string;
 
@@ -109,6 +105,40 @@ function getStatusDisplay(status: BookingStatus): {
 }
 
 export default function BookingsIndex({ bookings }: Props) {
+    const { errors: pageErrors } = usePage<{ errors?: { booking?: string }; }>().props;
+    const [cancellingId, setCancellingId] = useState<number | null>(null);
+    const [isCancelling, setIsCancelling] = useState(false);
+    const [actionError, setActionError] = useState<{ bookingId: number; message: string; } | null>(null);
+
+    function handleCancelBooking(bookingId: number) {
+        if (isCancelling) {
+            return;
+        }
+
+        setActionError(null);
+        setIsCancelling(true);
+
+        router.post(
+            `/bookings/${bookingId}/cancel`,
+            {},
+            {
+                preserveScroll: true,
+                onError: (errors) => {
+                    if (errors.booking) {
+                        setActionError({
+                            bookingId,
+                            message: errors.booking,
+                        });
+                    }
+                },
+                onFinish: () => {
+                    setIsCancelling(false);
+                    setCancellingId(null);
+                },
+            },
+        );
+    }
+
     return (
         <>
             <Head title="My Bookings" />
@@ -117,8 +147,7 @@ export default function BookingsIndex({ bookings }: Props) {
                 <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
                     <Link
                         href="/"
-                        className="text-xl font-bold tracking-tight text-foreground"
-                    >
+                        className="text-xl font-bold tracking-tight text-foreground">
                         LetMeSee
                     </Link>
                 </div>
@@ -130,8 +159,7 @@ export default function BookingsIndex({ bookings }: Props) {
                         asChild
                         variant="outline"
                         size="sm"
-                        className="gap-2"
-                    >
+                        className="gap-2">
                         <Link href="/">
                             <ArrowLeft className="size-4" />
                             Back to Browse
@@ -149,6 +177,13 @@ export default function BookingsIndex({ bookings }: Props) {
                         <h2 className="mb-4 text-lg font-semibold text-foreground">
                             Submitted Requests ({bookings.length})
                         </h2>
+
+                        {pageErrors?.booking && !actionError && (
+                            <div className="mb-4 flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                                <AlertCircle className="size-4 shrink-0" />
+                                <span>{pageErrors.booking}</span>
+                            </div>
+                        )}
 
                         {bookings.length === 0 ? (
                             <div className="flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-16 text-center">
@@ -178,29 +213,21 @@ export default function BookingsIndex({ bookings }: Props) {
                                     const canViewListing = Boolean(
                                         listing?.is_accessible,
                                     );
-                                    const availabilityNote = !listing
-                                        ? 'Listing no longer exists'
-                                        : listing.is_archived
-                                            ? 'Listing archived by owner'
-                                            : listing.status !== 'available'
-                                                ? 'Listing currently unavailable'
-                                                : null;
+                                    const canCancel = booking.status === 'pending' || booking.status === 'accepted';
+                                    const cardError = actionError?.bookingId === booking.id ? actionError.message : null;
+                                    const availabilityNote = !listing ? 'Listing no longer exists' : listing.is_archived ? 'Listing archived by owner' : listing.status !== 'available' ? 'Listing currently unavailable' : null;
 
                                     return (
                                         <div
                                             key={booking.id}
-                                            className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between"
-                                        >
+                                            className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
                                             <div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row sm:items-center">
                                                 <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-lg border border-border bg-muted sm:h-24 sm:w-32">
                                                     {listing?.thumbnail ? (
                                                         <img
                                                             src={`/storage/${listing.thumbnail}`}
                                                             alt={listing.title}
-                                                            className={`size-full object-cover ${listing.is_archived
-                                                                ? 'grayscale-[35%]'
-                                                                : ''
-                                                                }`}
+                                                            className={`size-full object-cover ${listing.is_archived ? 'grayscale-[35%]' : ''}`}
                                                         />
                                                     ) : (
                                                         <div className="flex size-full items-center justify-center">
@@ -214,14 +241,12 @@ export default function BookingsIndex({ bookings }: Props) {
                                                         {canViewListing &&
                                                             listing ? (
                                                             <span
-                                                                className="truncate text-base font-semibold text-foreground"
-                                                            >
+                                                                className="truncate text-base font-semibold text-foreground">
                                                                 {listing.title}
                                                             </span>
                                                         ) : (
                                                             <h3 className="truncate text-base font-semibold text-foreground">
-                                                                {listing?.title ??
-                                                                    'Unavailable Listing'}
+                                                                {listing?.title ?? 'Unavailable Listing'}
                                                             </h3>
                                                         )}
 
@@ -229,8 +254,7 @@ export default function BookingsIndex({ bookings }: Props) {
                                                             variant="outline"
                                                             className={
                                                                 statusInfo.className
-                                                            }
-                                                        >
+                                                            }>
                                                             {statusInfo.label}
                                                         </Badge>
                                                     </div>
@@ -248,58 +272,125 @@ export default function BookingsIndex({ bookings }: Props) {
 
                                                         <span className="flex items-center gap-1.5">
                                                             <CalendarDays className="size-3.5 shrink-0" />
-                                                            Rent Date:{' '}
-                                                            <span className="font-medium text-foreground">
-                                                                {formatDate(booking.start_date)} – {formatDate(booking.end_date)}
+                                                            <span>
+                                                                Rent Date:{' '}
+                                                                <span className="font-medium text-foreground">
+                                                                    {formatDate(booking.start_date)} – {formatDate(booking.end_date)}
+                                                                </span>
                                                             </span>
                                                         </span>
+
+                                                        {canViewListing && listing && (
+                                                            <Button
+                                                                asChild
+                                                                variant="outline"
+                                                                size="sm"
+                                                                className="w-fit gap-1.5">
+                                                                <Link href={`/listings/${listing.id}`} target="_blank">
+                                                                    View Listing
+                                                                    <ExternalLink className="size-3.5" />
+                                                                </Link>
+                                                            </Button>
+                                                        )}
                                                     </div>
 
                                                     {availabilityNote && (
                                                         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                                                             <AlertCircle className="size-3.5 shrink-0" />
                                                             <span>
-                                                                {
-                                                                    availabilityNote
-                                                                }
+                                                                {availabilityNote}
+                                                            </span>
+                                                        </p>
+                                                    )}
+
+                                                    {cardError && (
+                                                        <p className="flex items-center gap-1.5 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
+                                                            <AlertCircle className="size-3.5 shrink-0" />
+                                                            <span>
+                                                                {cardError}
                                                             </span>
                                                         </p>
                                                     )}
                                                 </div>
                                             </div>
 
-                                            <div className="flex shrink-0 flex-row items-center justify-between gap-4 border-t border-border pt-3 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
-                                                <div className="space-y-0.5 sm:text-right">
+                                            <div className="flex shrink-0 flex-col gap-3 border-t border-border pt-3 sm:items-end sm:border-t-0 sm:pt-0">
+                                                <div className="flex items-baseline justify-between gap-2 sm:block sm:space-y-0.5 sm:text-right">
                                                     <p className="text-xs text-muted-foreground">
-                                                        ₱
-                                                        {formatPrice(
-                                                            booking.daily_rate,
-                                                        )}{' '}
-                                                        / day
+                                                        ₱{formatPrice(booking.daily_rate,)}{' '}/ day
                                                     </p>
                                                     <p className="text-base font-bold text-foreground">
-                                                        Total: ₱
-                                                        {formatPrice(
-                                                            booking.total_price,
-                                                        )}
+                                                        Total: ₱{formatPrice(booking.total_price,)}
                                                     </p>
                                                 </div>
 
-                                                {canViewListing && listing && (
-                                                    <Button
-                                                        asChild
-                                                        variant="outline"
-                                                        size="sm"
-                                                        className="gap-1.5"
-                                                    >
-                                                        <Link
-                                                            href={`/listings/${listing.id}`}
-                                                            target='blank'
-                                                        >
-                                                            View Listing
-                                                            <ExternalLink className="size-3.5" />
-                                                        </Link>
-                                                    </Button>
+                                                {(canViewListing || canCancel) && (
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        {canCancel && (
+                                                            <AlertDialog
+                                                                open={cancellingId === booking.id}
+                                                                onOpenChange={(open,) => {
+                                                                    if (!isCancelling) {
+                                                                        setCancellingId(open ? booking.id : null,);
+                                                                    }
+                                                                }}>
+                                                                <AlertDialogTrigger asChild>
+                                                                    <Button
+                                                                        type="button"
+                                                                        variant="outline"
+                                                                        size="sm"
+                                                                        disabled={isCancelling}
+                                                                        className="gap-1.5 text-destructive hover:cursor-pointer hover:bg-destructive/10 hover:text-destructive">
+                                                                        <span>
+                                                                            Cancel Booking
+                                                                        </span>
+                                                                    </Button>
+                                                                </AlertDialogTrigger>
+                                                                <AlertDialogContent>
+                                                                    <AlertDialogHeader>
+                                                                        <AlertDialogTitle>
+                                                                            Cancel Booking
+                                                                        </AlertDialogTitle>
+                                                                        <AlertDialogDescription>
+                                                                            Are you sure you want to cancel your booking for{' '}
+                                                                            <span className="font-semibold text-foreground">
+                                                                                "{listing?.title ?? 'this listing'}"
+                                                                            </span>
+                                                                            {' '}
+                                                                            ({formatDate(booking.start_date,)} {' '} – {' '} {formatDate(booking.end_date,)})?
+                                                                            This action cannot be undone.
+                                                                        </AlertDialogDescription>
+                                                                    </AlertDialogHeader>
+                                                                    <AlertDialogFooter>
+                                                                        <AlertDialogCancel
+                                                                            disabled={
+                                                                                isCancelling
+                                                                            }>
+                                                                            Keep Booking
+                                                                        </AlertDialogCancel>
+                                                                        <AlertDialogAction
+                                                                            disabled={isCancelling}
+                                                                            className="cursor-pointer bg-destructive text-white hover:bg-destructive/90"
+                                                                            onClick={(e,) => {
+                                                                                e.preventDefault();
+                                                                                handleCancelBooking(
+                                                                                    booking.id,
+                                                                                );
+                                                                            }}>
+                                                                            {isCancelling && cancellingId === booking.id ? (
+                                                                                <>
+                                                                                    <Spinner className="mr-1.5" />
+                                                                                    Cancelling…
+                                                                                </>
+                                                                            ) : (
+                                                                                'Confirm Cancel'
+                                                                            )}
+                                                                        </AlertDialogAction>
+                                                                    </AlertDialogFooter>
+                                                                </AlertDialogContent>
+                                                            </AlertDialog>
+                                                        )}
+                                                    </div>
                                                 )}
                                             </div>
                                         </div>
