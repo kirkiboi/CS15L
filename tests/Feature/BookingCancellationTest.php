@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Booking;
 use App\Models\Listing;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Inertia;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -199,6 +200,8 @@ class BookingCancellationTest extends TestCase
 
     public function test_cancelled_accepted_booking_no_longer_blocks_overlapping_pending_booking_acceptance(): void
     {
+        $this->travelTo(CarbonImmutable::parse('2026-12-07 10:00:00', 'Asia/Manila'));
+
         $owner = User::factory()->create();
         $renterOne = User::factory()->create();
         $renterTwo = User::factory()->create();

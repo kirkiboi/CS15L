@@ -230,6 +230,16 @@ class BookingController extends Controller
                 return 'not_pending';
             }
 
+            $today = CarbonImmutable::today(config('app.timezone'))->toDateString();
+
+            if ($lockedBooking->start_date->toDateString() <= $today) {
+                $lockedBooking->update([
+                    'status' => Booking::STATUS_CANCELLED,
+                ]);
+
+                return 'expired';
+            }
+
             $hasConflict = Booking::query()
                 ->where('listing_id', $lockedBooking->listing_id)
                 ->where('status', Booking::STATUS_ACCEPTED)
@@ -251,6 +261,13 @@ class BookingController extends Controller
 
         if ($result === 'not_pending') {
             return $this->bookingErrorResponse('bookings.incoming', 'Only pending booking requests can be updated.');
+        }
+
+        if ($result === 'expired') {
+            return $this->bookingErrorResponse(
+                'bookings.incoming',
+                'This booking request was cancelled automatically because its start date is today or has already passed.'
+            );
         }
 
         if ($result === 'conflict') {
