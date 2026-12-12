@@ -5,7 +5,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { AlertCircle, ArrowLeft, CalendarDays, Camera, ExternalLink, User, } from 'lucide-react';
+import { AlertCircle, CalendarDays, Camera, User, } from 'lucide-react';
 
 type BookingStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | string;
 
@@ -41,29 +41,22 @@ type Props = {
     bookings: BookingItem[];
 };
 
-const STATUS_STYLES: Record<
-    string,
-    { label: string; className: string }
-> = {
+const STATUS_STYLES: Record<string, { label: string; className: string }> = {
     pending: {
         label: 'Pending',
-        className:
-            'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-300',
+        className: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-300',
     },
     accepted: {
         label: 'Accepted',
-        className:
-            'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-300',
+        className: 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-300',
     },
     declined: {
         label: 'Declined',
-        className:
-            'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300',
+        className: 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300',
     },
     cancelled: {
         label: 'Cancelled',
-        className:
-            'border-border bg-muted text-muted-foreground',
+        className: 'border-border bg-muted text-muted-foreground',
     },
 };
 
@@ -142,7 +135,6 @@ export default function BookingsIndex({ bookings }: Props) {
     return (
         <>
             <Head title="My Bookings" />
-
             <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur">
                 <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
                     <Link
@@ -154,19 +146,6 @@ export default function BookingsIndex({ bookings }: Props) {
             </header>
 
             <main className="mx-auto max-w-6xl px-4 py-8">
-                <div className="mb-6">
-                    <Button
-                        asChild
-                        variant="outline"
-                        size="sm"
-                        className="gap-2">
-                        <Link href="/">
-                            <ArrowLeft className="size-4" />
-                            Back to Browse
-                        </Link>
-                    </Button>
-                </div>
-
                 <div className="space-y-8">
                     <Heading
                         title="My Bookings"
@@ -177,7 +156,6 @@ export default function BookingsIndex({ bookings }: Props) {
                         <h2 className="mb-4 text-lg font-semibold text-foreground">
                             Submitted Requests ({bookings.length})
                         </h2>
-
                         {pageErrors?.booking && !actionError && (
                             <div className="mb-4 flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
                                 <AlertCircle className="size-4 shrink-0" />
@@ -188,17 +166,12 @@ export default function BookingsIndex({ bookings }: Props) {
                         {bookings.length === 0 ? (
                             <div className="flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-16 text-center">
                                 <CalendarDays className="mb-4 size-12 text-muted-foreground opacity-30" />
-
                                 <h3 className="text-lg font-semibold text-foreground">
                                     No booking requests yet
                                 </h3>
-
                                 <p className="mt-2 max-w-md text-sm text-muted-foreground">
-                                    Your submitted rental booking requests will
-                                    appear here once you request to rent camera
-                                    equipment.
+                                    Your submitted rental booking requests will appear here once you request to rent camera equipment.
                                 </p>
-
                                 <Button asChild className="mt-6">
                                     <Link href="/">Browse Listings</Link>
                                 </Button>
@@ -207,12 +180,8 @@ export default function BookingsIndex({ bookings }: Props) {
                             <div className="space-y-4">
                                 {bookings.map((booking) => {
                                     const listing = booking.listing;
-                                    const statusInfo = getStatusDisplay(
-                                        booking.status,
-                                    );
-                                    const canViewListing = Boolean(
-                                        listing?.is_accessible,
-                                    );
+                                    const statusInfo = getStatusDisplay(booking.status,);
+                                    const canViewListing = Boolean(listing?.is_accessible,);
                                     const canCancel = booking.status === 'pending' || booking.status === 'accepted';
                                     const cardError = actionError?.bookingId === booking.id ? actionError.message : null;
                                     const availabilityNote = !listing ? 'Listing no longer exists' : listing.is_archived ? 'Listing archived by owner' : listing.status !== 'available' ? 'Listing currently unavailable' : null;
@@ -222,19 +191,40 @@ export default function BookingsIndex({ bookings }: Props) {
                                             key={booking.id}
                                             className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
                                             <div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row sm:items-center">
-                                                <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-lg border border-border bg-muted sm:h-24 sm:w-32">
-                                                    {listing?.thumbnail ? (
-                                                        <img
-                                                            src={`/storage/${listing.thumbnail}`}
-                                                            alt={listing.title}
-                                                            className={`size-full object-cover ${listing.is_archived ? 'grayscale-[35%]' : ''}`}
-                                                        />
-                                                    ) : (
-                                                        <div className="flex size-full items-center justify-center">
-                                                            <Camera className="size-8 text-muted-foreground/40" />
-                                                        </div>
-                                                    )}
-                                                </div>
+                                                {canViewListing && listing ? (
+                                                    <Link
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        href={`/listings/${listing.id}`}
+                                                        aria-label={`View ${listing.title}`}
+                                                        className="group relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-lg border border-border bg-muted focus:ring-2 focus:ring-primary focus:outline-none sm:h-24 sm:w-32">
+                                                        {listing.thumbnail ? (
+                                                            <img
+                                                                src={`/storage/${listing.thumbnail}`}
+                                                                alt={listing.title}
+                                                                className={`size-full object-cover transition-transform duration-200 group-hover:scale-105 ${listing.is_archived ? 'grayscale-[35%]' : ''}`}
+                                                            />
+                                                        ) : (
+                                                            <div className="flex size-full items-center justify-center transition-colors group-hover:bg-muted/70">
+                                                                <Camera className="size-8 text-muted-foreground/40" />
+                                                            </div>
+                                                        )}
+                                                    </Link>
+                                                ) : (
+                                                    <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-lg border border-border bg-muted sm:h-24 sm:w-32">
+                                                        {listing?.thumbnail ? (
+                                                            <img
+                                                                src={`/storage/${listing.thumbnail}`}
+                                                                alt={listing.title}
+                                                                className={`size-full object-cover ${listing.is_archived ? 'grayscale-[35%]' : ''}`}
+                                                            />
+                                                        ) : (
+                                                            <div className="flex size-full items-center justify-center">
+                                                                <Camera className="size-8 text-muted-foreground/40" />
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                )}
 
                                                 <div className="min-w-0 flex-1 space-y-2">
                                                     <div className="flex flex-wrap items-center gap-2">
@@ -279,19 +269,6 @@ export default function BookingsIndex({ bookings }: Props) {
                                                                 </span>
                                                             </span>
                                                         </span>
-
-                                                        {canViewListing && listing && (
-                                                            <Button
-                                                                asChild
-                                                                variant="outline"
-                                                                size="sm"
-                                                                className="w-fit gap-1.5">
-                                                                <Link href={`/listings/${listing.id}`} target="_blank">
-                                                                    View Listing
-                                                                    <ExternalLink className="size-3.5" />
-                                                                </Link>
-                                                            </Button>
-                                                        )}
                                                     </div>
 
                                                     {availabilityNote && (
@@ -380,7 +357,7 @@ export default function BookingsIndex({ bookings }: Props) {
                                                                             {isCancelling && cancellingId === booking.id ? (
                                                                                 <>
                                                                                     <Spinner className="mr-1.5" />
-                                                                                    Cancelling…
+                                                                                    Confirm Cancel
                                                                                 </>
                                                                             ) : (
                                                                                 'Confirm Cancel'

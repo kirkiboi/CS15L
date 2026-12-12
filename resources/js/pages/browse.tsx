@@ -3,34 +3,10 @@ import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { login } from '@/routes';
-import { Search, MapPin, Camera } from 'lucide-react';
-// for the sidebar ni sya, reusing component via sheet
 import { Sheet, SheetTrigger, SheetContent } from '@/components/ui/sheet';
-// for avatar ni and icons sa sidebar, still reusing component via avatar
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import {
-    Heart,
-    CalendarDays,
-    MessageCircle,
-    Package,
-    Archive,
-    ClipboardList,
-    UserRound,
-    Settings,
-    LogOut,
-} from 'lucide-react';
-// for modals, reused compoent
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import { Search, MapPin, Camera, Heart, CalendarDays, MessageCircle, Package, ClipboardList, UserRound, Settings, LogOut, } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, } from '@/components/ui/alert-dialog';
 type ListingImage = {
     id: number;
     image_path: string;
@@ -101,42 +77,46 @@ function ListingCard({ listing }: { listing: Listing }) {
         </div>
     );
 }
-// sidebar component ni for reusable
 function SidebarItem({
     icon,
     label,
+    href,
     className,
     onClick,
 }: {
     icon: React.ReactNode;
     label: string;
+    href?: string;
     className?: string;
     onClick?: () => void;
 }) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            className={`flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground ${className ?? ''}`}
-        >
+    const classes = `flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground ${className ?? ''}`;
+    const content = (
+        <>
             <span className="size-5 [&>svg]:size-5">{icon}</span>
             {label}
+        </>
+    );
+
+    if (href) {
+        return (
+            <Link href={href} className={classes}>
+                {content}
+            </Link>
+        );
+    }
+
+    return (
+        <button type="button" onClick={onClick} className={classes}>
+            {content}
         </button>
     );
 }
 
+
 export default function Browse({ listings }: Props) {
-    const { auth } = usePage<{ auth: { user: { name: string } | null } }>()
-        .props;
-    const initials =
-        auth.user?.name
-            .trim()
-            .split(/\s+/)
-            .filter(Boolean)
-            .slice(0, 2)
-            .map((part) => part[0])
-            .join('')
-            .toUpperCase() ?? '';
+    const { auth } = usePage<{ auth: { user: { name: string; email: string } | null }; }>().props;
+    const initials = auth.user?.name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() ?? '';
     const [search, setSearch] = useState('');
     const [location, setLocation] = useState('');
     const filtered = listings.filter((listing) => {
@@ -144,18 +124,12 @@ export default function Browse({ listings }: Props) {
             return false;
         }
 
-        const searchableText =
-            `${listing.title} ${listing.brand} ${listing.model} ${listing.category}`.toLowerCase();
-        const matchesKeyword =
-            search.trim() === '' ||
-            searchableText.includes(search.trim().toLowerCase());
-        const matchesLocation =
-            location.trim() === '' ||
+        const searchableText = `${listing.title} ${listing.brand} ${listing.model} ${listing.category}`.toLowerCase();
+        const matchesKeyword = search.trim() === '' || searchableText.includes(search.trim().toLowerCase());
+        const matchesLocation = location.trim() === '' ||
             Boolean(
                 listing.pickup_location &&
-                listing.pickup_location
-                    .toLowerCase()
-                    .includes(location.trim().toLowerCase()),
+                listing.pickup_location.toLowerCase().includes(location.trim().toLowerCase()),
             );
 
         return matchesKeyword && matchesLocation;
@@ -166,7 +140,6 @@ export default function Browse({ listings }: Props) {
             <Head />
             <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur">
                 <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-                    {/* tangan nato nig logo diri puhon */}
                     <span className="text-xl font-bold tracking-tight text-foreground">
                         LetMeSee
                     </span>
@@ -177,8 +150,7 @@ export default function Browse({ listings }: Props) {
                                 <SheetTrigger asChild>
                                     <button
                                         type="button"
-                                        className="flex items-center gap-3 rounded-full opacity-80 transition-opacity hover:cursor-pointer"
-                                    >
+                                        className="flex items-center gap-3 rounded-full opacity-80 transition-opacity hover:cursor-pointer">
                                         <Avatar className="size-9">
                                             <AvatarFallback className="bg-primary font-semibold text-primary-foreground">
                                                 {initials}
@@ -193,8 +165,7 @@ export default function Browse({ listings }: Props) {
 
                                 <SheetContent
                                     side="right"
-                                    className="flex flex-col"
-                                >
+                                    className="flex flex-col">
                                     <div className="flex items-center gap-3 border-b px-6 pt-8 pb-6">
                                         <Avatar className="size-12">
                                             <AvatarFallback className="bg-primary font-semibold text-primary-foreground">
@@ -217,72 +188,48 @@ export default function Browse({ listings }: Props) {
                                             <p className="px-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                                                 Discover
                                             </p>
-                                            <Link
+                                            <SidebarItem
                                                 href="/"
-                                                className="block"
-                                            >
-                                                <SidebarItem
-                                                    icon={<Camera />}
-                                                    label="Browse Cameras"
-                                                />
-                                            </Link>
-                                            <Link
+                                                icon={<Camera />}
+                                                label="Browse Cameras"
+                                            />
+                                            <SidebarItem
                                                 href="/favorites"
-                                                className="block"
-                                            >
-                                                <SidebarItem
-                                                    icon={<Heart />}
-                                                    label="Favorites"
-                                                />
-                                            </Link>
+                                                icon={<Heart />}
+                                                label="Favorites"
+                                            />
                                         </div>
 
                                         <div className="space-y-2">
                                             <p className="px-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                                                 Renting
                                             </p>
-                                            <Link
+                                            <SidebarItem
                                                 href="/my-bookings"
-                                                className="block"
-                                            >
-                                                <SidebarItem
-                                                    icon={<CalendarDays />}
-                                                    label="My Bookings"
-                                                />
-                                            </Link>
-                                            <Link
+                                                icon={<CalendarDays />}
+                                                label="My Bookings"
+                                            />
+                                            <SidebarItem
                                                 href="/messages"
-                                                className="block"
-                                            >
-                                                <SidebarItem
-                                                    icon={<MessageCircle />}
-                                                    label="Messages"
-                                                />
-                                            </Link>
+                                                icon={<MessageCircle />}
+                                                label="Messages"
+                                            />
                                         </div>
 
                                         <div className="space-y-2">
                                             <p className="px-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                                                 My Equipment
                                             </p>
-                                            <Link
+                                            <SidebarItem
                                                 href="/my-listings"
-                                                className="block"
-                                            >
-                                                <SidebarItem
-                                                    icon={<Package />}
-                                                    label="My Listings"
-                                                />
-                                            </Link>
-                                            <Link
+                                                icon={<Package />}
+                                                label="My Listings"
+                                            />
+                                            <SidebarItem
                                                 href="/incoming-bookings"
-                                                className="block"
-                                            >
-                                                <SidebarItem
-                                                    icon={<ClipboardList />}
-                                                    label="Rental Requests"
-                                                />
-                                            </Link>
+                                                icon={<ClipboardList />}
+                                                label="Rental Requests"
+                                            />
                                         </div>
 
                                         <div className="space-y-2">
@@ -305,8 +252,7 @@ export default function Browse({ listings }: Props) {
                                             <AlertDialogTrigger asChild>
                                                 <button
                                                     type="button"
-                                                    className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
-                                                >
+                                                    className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10">
                                                     <span className="size-5 [&>svg]:size-5">
                                                         <LogOut />
                                                     </span>
@@ -320,8 +266,7 @@ export default function Browse({ listings }: Props) {
                                                         Confirm logout
                                                     </AlertDialogTitle>
                                                     <AlertDialogDescription>
-                                                        Are you sure you want to
-                                                        log out of your account?
+                                                        Are you sure you want to log out of your account?
                                                     </AlertDialogDescription>
                                                 </AlertDialogHeader>
 
@@ -331,12 +276,7 @@ export default function Browse({ listings }: Props) {
                                                     </AlertDialogCancel>
                                                     <AlertDialogAction
                                                         className="bg-destructive text-white hover:bg-destructive/90"
-                                                        onClick={() =>
-                                                            router.post(
-                                                                '/logout',
-                                                            )
-                                                        }
-                                                    >
+                                                        onClick={() => router.post('/logout',)}>
                                                         Confirm Log Out
                                                     </AlertDialogAction>
                                                 </AlertDialogFooter>
@@ -349,8 +289,7 @@ export default function Browse({ listings }: Props) {
                             <Link href={login().url}>
                                 <Button
                                     className="hover:cursor-pointer"
-                                    size="sm"
-                                >
+                                    size="sm">
                                     Log In
                                 </Button>
                             </Link>
@@ -362,8 +301,7 @@ export default function Browse({ listings }: Props) {
             <main className="mx-auto max-w-6xl space-y-10 px-4 py-10">
                 <section className="space-y-3 text-center">
                     <p className="mx-auto max-w-xl text-lg text-muted-foreground">
-                        Browse cameras and equipment available for rent from
-                        photographers near you.
+                        Browse cameras and equipment available for rent from photographers near you.
                     </p>
                 </section>
 
@@ -371,7 +309,7 @@ export default function Browse({ listings }: Props) {
                     <div className="relative flex-1">
                         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
-                            placeholder="Search cameras or equipment..."
+                            placeholder="Search cameras or equipment"
                             className="pl-9"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
@@ -380,7 +318,7 @@ export default function Browse({ listings }: Props) {
                     <div className="relative flex-1">
                         <MapPin className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
-                            placeholder="Location (e.g. Makati)"
+                            placeholder="Search Location"
                             className="pl-9"
                             value={location}
                             onChange={(e) => setLocation(e.target.value)}
@@ -403,8 +341,7 @@ export default function Browse({ listings }: Props) {
                                 <Link
                                     key={listing.id}
                                     href={`/listings/${listing.id}`}
-                                    className="block focus:outline-none"
-                                >
+                                    className="block focus:outline-none">
                                     <ListingCard listing={listing} />
                                 </Link>
                             ))}
