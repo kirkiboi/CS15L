@@ -55,13 +55,10 @@ export default function ArchivedListings({ listings, activeCount = 0 }: Props) {
             <Head title="Archived Listings" />
 
             <div className="mx-auto max-w-6xl px-4 py-10">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="max-w-2xl">
                     <Heading
                         title="Archived Listings"
-                        description="Archived listings are withdrawn from the marketplace and cannot be
-                        edited or receive new favorites or conversations. Restore a listing
-                        before making changes or offering it for rent again. Existing favorites
-                        and conversations are preserved."
+                        description="Archived listings are withdrawn from the marketplace and cannot be edited or receive new favorites or conversations. Restore a listing before making changes or offering it for rent again. Existing favorites and conversations are preserved."
                     />
                 </div>
 
