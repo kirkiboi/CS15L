@@ -4,17 +4,7 @@ import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import {
-    AlertCircle,
-    ArrowLeft,
-    CalendarDays,
-    Camera,
-    Check,
-    ClipboardList,
-    Clock,
-    User,
-    X,
-} from 'lucide-react';
+import { AlertCircle, ArrowLeft, CalendarDays, Camera, Check, ClipboardList, Clock, User, X, } from 'lucide-react';
 
 type BookingStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | string;
 
@@ -49,24 +39,18 @@ type Props = {
     bookings: IncomingBookingItem[];
 };
 
-const STATUS_STYLES: Record<
-    string,
-    { label: string; className: string }
-> = {
+const STATUS_STYLES: Record<string, { label: string; className: string }> = {
     pending: {
         label: 'Pending',
-        className:
-            'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-300',
+        className: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-300',
     },
     accepted: {
         label: 'Accepted',
-        className:
-            'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-300',
+        className: 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-300',
     },
     declined: {
         label: 'Declined',
-        className:
-            'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300',
+        className: 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300',
     },
     cancelled: {
         label: 'Cancelled',
@@ -131,17 +115,9 @@ function getStatusDisplay(status: BookingStatus): {
 }
 
 export default function IncomingBookings({ bookings }: Props) {
-    const { errors: pageErrors } = usePage<{
-        errors?: { booking?: string };
-    }>().props;
-    const [processingBooking, setProcessingBooking] = useState<{
-        id: number;
-        action: 'accept' | 'decline';
-    } | null>(null);
-    const [actionError, setActionError] = useState<{
-        bookingId: number;
-        message: string;
-    } | null>(null);
+    const { errors: pageErrors } = usePage<{ errors?: { booking?: string }; }>().props;
+    const [processingBooking, setProcessingBooking] = useState<{ id: number; action: 'accept' | 'decline'; } | null>(null);
+    const [actionError, setActionError] = useState<{ bookingId: number; message: string; } | null>(null);
 
     function handleAction(bookingId: number, action: 'accept' | 'decline') {
         if (processingBooking !== null) {
@@ -158,10 +134,7 @@ export default function IncomingBookings({ bookings }: Props) {
                 preserveScroll: true,
                 onError: (errors) => {
                     if (errors.booking) {
-                        setActionError({
-                            bookingId,
-                            message: errors.booking,
-                        });
+                        setActionError({ bookingId, message: errors.booking, });
                     }
                 },
                 onFinish: () => {
@@ -179,8 +152,7 @@ export default function IncomingBookings({ bookings }: Props) {
                 <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
                     <Link
                         href="/"
-                        className="text-xl font-bold tracking-tight text-foreground"
-                    >
+                        className="text-xl font-bold tracking-tight text-foreground">
                         LetMeSee
                     </Link>
                 </div>
@@ -192,8 +164,7 @@ export default function IncomingBookings({ bookings }: Props) {
                         asChild
                         variant="outline"
                         size="sm"
-                        className="gap-2"
-                    >
+                        className="gap-2">
                         <Link href="/">
                             <ArrowLeft className="size-4" />
                             Back to Browse
@@ -203,7 +174,7 @@ export default function IncomingBookings({ bookings }: Props) {
 
                 <div className="space-y-8">
                     <h2 className="mb-4 text-lg font-semibold text-foreground">
-                        Booking Requests ({bookings.length})
+                        Booking Requests
                     </h2>
                     <Heading
                         title=''
@@ -226,9 +197,7 @@ export default function IncomingBookings({ bookings }: Props) {
                                 </h3>
 
                                 <p className="mt-2 max-w-md text-sm text-muted-foreground">
-                                    When renters submit booking requests for
-                                    your listed equipment, they will appear
-                                    here.
+                                    When renters submit booking requests for your listed equipment, they will appear here.
                                 </p>
 
                                 <Button asChild className="mt-6">
@@ -241,78 +210,70 @@ export default function IncomingBookings({ bookings }: Props) {
                             <div className="space-y-4">
                                 {bookings.map((booking) => {
                                     const listing = booking.listing;
-                                    const statusInfo = getStatusDisplay(
-                                        booking.status,
-                                    );
-                                    const requestedOn = formatRequestDate(
-                                        booking.created_at,
-                                    );
-                                    const listingNote = !listing
-                                        ? 'Listing no longer exists'
-                                        : listing.is_archived
-                                            ? 'Listing is archived'
-                                            : listing.status !== 'available'
-                                                ? 'Listing is currently unavailable'
-                                                : null;
-
+                                    const statusInfo = getStatusDisplay(booking.status,);
+                                    const requestedOn = formatRequestDate(booking.created_at,);
+                                    const listingNote = !listing ? 'Listing no longer exists' : listing.is_archived ? 'Listing is archived' : listing.status !== 'available' ? 'Listing is currently unavailable' : null;
                                     const isPending = booking.status === 'pending';
-                                    const isAccepting =
-                                        processingBooking?.id === booking.id &&
-                                        processingBooking.action === 'accept';
-                                    const isDeclining =
-                                        processingBooking?.id === booking.id &&
-                                        processingBooking.action === 'decline';
-                                    const isAnyProcessing =
-                                        processingBooking !== null;
-                                    const cardError =
-                                        actionError?.bookingId === booking.id
-                                            ? actionError.message
-                                            : null;
+                                    const isAccepting = processingBooking?.id === booking.id && processingBooking.action === 'accept';
+                                    const isDeclining = processingBooking?.id === booking.id && processingBooking.action === 'decline';
+                                    const isAnyProcessing = processingBooking !== null;
+                                    const cardError = actionError?.bookingId === booking.id ? actionError.message : null;
 
                                     return (
                                         <div
                                             key={booking.id}
-                                            className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between"
-                                        >
+                                            className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
                                             <div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row sm:items-center">
-                                                <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-lg border border-border bg-muted sm:h-24 sm:w-32">
-                                                    {listing?.thumbnail ? (
-                                                        <img
-                                                            src={`/storage/${listing.thumbnail}`}
-                                                            alt={listing.title}
-                                                            className={`size-full object-cover ${listing.is_archived
-                                                                ? 'grayscale-[35%]'
-                                                                : ''
-                                                                }`}
-                                                        />
-                                                    ) : (
-                                                        <div className="flex size-full items-center justify-center">
-                                                            <Camera className="size-8 text-muted-foreground/40" />
-                                                        </div>
-                                                    )}
-                                                </div>
+                                                {listing && !listing.is_archived ? (
+                                                    <Link
+                                                        href={`/listings/${listing.id}`}
+                                                        target='blank'
+                                                        aria-label={`View ${listing.title}`}
+                                                        className="group relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-lg border border-border bg-muted focus:ring-2 focus:ring-primary focus:outline-none sm:h-24 sm:w-32">
+                                                        {listing.thumbnail ? (
+                                                            <img
+                                                                src={`/storage/${listing.thumbnail}`}
+                                                                alt={listing.title}
+                                                                className="size-full object-cover transition-transform duration-200 group-hover:scale-105"
+                                                            />
+                                                        ) : (
+                                                            <div className="flex size-full items-center justify-center transition-colors group-hover:bg-muted/70">
+                                                                <Camera className="size-8 text-muted-foreground/40" />
+                                                            </div>
+                                                        )}
+                                                    </Link>
+                                                ) : (
+                                                    <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-lg border border-border bg-muted sm:h-24 sm:w-32">
+                                                        {listing?.thumbnail ? (
+                                                            <img
+                                                                src={`/storage/${listing.thumbnail}`}
+                                                                alt={listing.title}
+                                                                className={`size-full object-cover ${listing.is_archived ? 'grayscale-[35%]' : ''}`}
+                                                            />
+                                                        ) : (
+                                                            <div className="flex size-full items-center justify-center">
+                                                                <Camera className="size-8 text-muted-foreground/40" />
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                )}
 
                                                 <div className="min-w-0 flex-1 space-y-2">
                                                     <div className="flex flex-wrap items-center gap-2">
                                                         <h3 className="truncate text-base font-semibold text-foreground">
-                                                            {listing?.title ??
-                                                                'Unavailable Listing'}
+                                                            {listing?.title ?? 'Unavailable Listing'}
                                                         </h3>
 
                                                         <Badge
                                                             variant="outline"
-                                                            className={
-                                                                statusInfo.className
-                                                            }
-                                                        >
+                                                            className={statusInfo.className}>
                                                             {statusInfo.label}
                                                         </Badge>
                                                     </div>
 
                                                     {listing && (
                                                         <p className="text-sm text-muted-foreground">
-                                                            {listing.brand}{' '}
-                                                            {listing.model}
+                                                            {listing.brand}{' '}{listing.model}
                                                         </p>
                                                     )}
 
@@ -322,10 +283,7 @@ export default function IncomingBookings({ bookings }: Props) {
                                                             <span>
                                                                 Renter:{' '}
                                                                 <span className="font-medium text-foreground">
-                                                                    {booking
-                                                                        .renter
-                                                                        ?.name ??
-                                                                        'Unknown renter'}
+                                                                    {booking.renter?.name ?? 'Unknown renter'}
                                                                 </span>
                                                             </span>
                                                         </span>
@@ -333,13 +291,7 @@ export default function IncomingBookings({ bookings }: Props) {
                                                         <span className="flex items-center gap-1.5">
                                                             <CalendarDays className="size-3.5 shrink-0" />
                                                             <span>
-                                                                {formatDate(
-                                                                    booking.start_date,
-                                                                )}{' '}
-                                                                –{' '}
-                                                                {formatDate(
-                                                                    booking.end_date,
-                                                                )}
+                                                                {formatDate(booking.start_date,)}{' '} – {' '}{formatDate(booking.end_date,)}
                                                             </span>
                                                         </span>
 
@@ -347,10 +299,7 @@ export default function IncomingBookings({ bookings }: Props) {
                                                             <span className="flex items-center gap-1.5">
                                                                 <Clock className="size-3.5 shrink-0" />
                                                                 <span>
-                                                                    Requested{' '}
-                                                                    {
-                                                                        requestedOn
-                                                                    }
+                                                                    Requested{' '}{requestedOn}
                                                                 </span>
                                                             </span>
                                                         )}
@@ -379,17 +328,10 @@ export default function IncomingBookings({ bookings }: Props) {
                                             <div className="flex shrink-0 flex-col gap-3 border-t border-border pt-3 sm:items-end sm:border-t-0 sm:pt-0">
                                                 <div className="flex items-baseline justify-between gap-2 sm:block sm:space-y-0.5 sm:text-right">
                                                     <p className="text-xs text-muted-foreground">
-                                                        ₱
-                                                        {formatPrice(
-                                                            booking.daily_rate,
-                                                        )}{' '}
-                                                        / day
+                                                        ₱{formatPrice(booking.daily_rate,)}{' '} / day
                                                     </p>
                                                     <p className="text-base font-bold text-foreground">
-                                                        Total: ₱
-                                                        {formatPrice(
-                                                            booking.total_price,
-                                                        )}
+                                                        Total: ₱{formatPrice(booking.total_price,)}
                                                     </p>
                                                 </div>
 
@@ -398,22 +340,14 @@ export default function IncomingBookings({ bookings }: Props) {
                                                         <Button
                                                             type="button"
                                                             size="sm"
-                                                            disabled={
-                                                                isAnyProcessing
-                                                            }
-                                                            onClick={() =>
-                                                                handleAction(
-                                                                    booking.id,
-                                                                    'accept',
-                                                                )
-                                                            }
-                                                            className="flex-1 gap-1.5 bg-emerald-600 text-white hover:cursor-pointer hover:bg-emerald-700 sm:flex-initial"
-                                                        >
+                                                            disabled={isAnyProcessing}
+                                                            onClick={() => handleAction(booking.id, 'accept',)}
+                                                            className="flex-1 gap-1.5 bg-emerald-600 text-white hover:cursor-pointer hover:bg-emerald-700 sm:flex-initial">
                                                             {isAccepting ? (
                                                                 <>
                                                                     <Spinner className="size-3.5" />
                                                                     <span>
-                                                                        Accepting…
+                                                                        Accept
                                                                     </span>
                                                                 </>
                                                             ) : (
@@ -430,22 +364,14 @@ export default function IncomingBookings({ bookings }: Props) {
                                                             type="button"
                                                             variant="outline"
                                                             size="sm"
-                                                            disabled={
-                                                                isAnyProcessing
-                                                            }
-                                                            onClick={() =>
-                                                                handleAction(
-                                                                    booking.id,
-                                                                    'decline',
-                                                                )
-                                                            }
-                                                            className="flex-1 gap-1.5 text-destructive hover:cursor-pointer hover:bg-destructive/10 hover:text-destructive sm:flex-initial"
-                                                        >
+                                                            disabled={isAnyProcessing}
+                                                            onClick={() => handleAction(booking.id, 'decline',)}
+                                                            className="flex-1 gap-1.5 text-destructive hover:cursor-pointer hover:bg-destructive/10 hover:text-destructive sm:flex-initial">
                                                             {isDeclining ? (
                                                                 <>
                                                                     <Spinner className="size-3.5" />
                                                                     <span>
-                                                                        Declining…
+                                                                        Decline
                                                                     </span>
                                                                 </>
                                                             ) : (
