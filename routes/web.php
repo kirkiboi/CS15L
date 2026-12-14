@@ -39,6 +39,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('bookings/{booking}/accept', [BookingController::class, 'accept'])->whereNumber('booking')->name('bookings.accept');
     Route::post('bookings/{booking}/decline', [BookingController::class, 'decline'])->whereNumber('booking')->name('bookings.decline');
     Route::post('bookings/{booking}/cancel', [BookingController::class, 'cancel'])->whereNumber('booking')->name('bookings.cancel');
+    Route::post('bookings/{booking}/owner-cancel', [BookingController::class, 'ownerCancel'])->whereNumber('booking')->name('bookings.owner-cancel');
     Route::get('listings/{listing}/bookings/create', [BookingController::class, 'create'])->whereNumber('listing')->name('listings.bookings.create');
     Route::post('listings/{listing}/bookings', [BookingController::class, 'store'])->whereNumber('listing')->name('listings.bookings.store');
 

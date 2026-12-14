@@ -7,7 +7,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { getManilaTodayDateString } from '@/lib/booking-pricing';
 import { AlertCircle, ArrowLeft, CalendarDays, Camera, Check, ClipboardList, Clock, User, X, } from 'lucide-react';
 
-type BookingStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | string;
+type BookingStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | 'expired' | string;
 
 type IncomingBookingListing = {
     id: number;
@@ -31,6 +31,8 @@ type IncomingBookingItem = {
     daily_rate: string | number;
     total_price: string | number;
     status: BookingStatus;
+    payment_status?: string;
+    payment_deadline_at?: string | null;
     created_at?: string | null;
     renter: BookingRenter | null;
     listing: IncomingBookingListing | null;
@@ -56,6 +58,10 @@ const STATUS_STYLES: Record<string, { label: string; className: string }> = {
     },
     cancelled: {
         label: 'Cancelled',
+        className: 'border-border bg-muted text-muted-foreground',
+    },
+    expired: {
+        label: 'Expired',
         className: 'border-border bg-muted text-muted-foreground',
     },
 };
@@ -93,6 +99,27 @@ function formatRequestDate(isoString?: string | null): string | null {
     });
 }
 
+function formatDeadline(isoString?: string | null): string | null {
+    if (!isoString) {
+        return null;
+    }
+
+    const date = new Date(isoString);
+
+    if (Number.isNaN(date.getTime())) {
+        return null;
+    }
+
+    return date.toLocaleString('en-US', {
+        timeZone: 'Asia/Manila',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+    });
+}
+
 function formatPrice(amount: string | number): string {
     return Number(amount).toLocaleString('en-PH', {
         minimumFractionDigits: 2,
@@ -119,10 +146,10 @@ function getStatusDisplay(status: BookingStatus): {
 export default function IncomingBookings({ bookings, today }: Props) {
     const todayManila = today ?? getManilaTodayDateString();
     const { errors: pageErrors } = usePage<{ errors?: { booking?: string }; }>().props;
-    const [processingBooking, setProcessingBooking] = useState<{ id: number; action: 'accept' | 'decline'; } | null>(null);
+    const [processingBooking, setProcessingBooking] = useState<{ id: number; action: 'accept' | 'decline' | 'owner-cancel'; } | null>(null);
     const [actionError, setActionError] = useState<{ bookingId: number; message: string; } | null>(null);
 
-    function handleAction(bookingId: number, action: 'accept' | 'decline') {
+    function handleAction(bookingId: number, action: 'accept' | 'decline' | 'owner-cancel') {
         if (processingBooking !== null) {
             return;
         }
@@ -210,8 +237,33 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                     const isExpiredOrSameDay =
                                         isPending &&
                                         booking.start_date <= todayManila;
+                                    const isUnpaid =
+                                        !booking.payment_status ||
+                                        ['unpaid', 'pending', 'failed'].includes(
+                                            booking.payment_status,
+                                        );
+                                    const isConfirmedPaid = Boolean(
+                                        booking.payment_status &&
+                                            [
+                                                'paid',
+                                                'held',
+                                                'release_pending',
+                                                'released',
+                                            ].includes(booking.payment_status),
+                                    );
+                                    const isDeadlinePassed = Boolean(
+                                        booking.payment_deadline_at &&
+                                            new Date(
+                                                booking.payment_deadline_at,
+                                            ).getTime() <= Date.now(),
+                                    );
+                                    const canOwnerCancelUnpaid =
+                                        booking.status === 'accepted' &&
+                                        isUnpaid &&
+                                        isDeadlinePassed;
                                     const isAccepting = processingBooking?.id === booking.id && processingBooking.action === 'accept';
                                     const isDeclining = processingBooking?.id === booking.id && processingBooking.action === 'decline';
+                                    const isOwnerCancelling = processingBooking?.id === booking.id && processingBooking.action === 'owner-cancel';
                                     const isAnyProcessing = processingBooking !== null;
                                     const cardError = actionError?.bookingId === booking.id ? actionError.message : null;
 
@@ -327,6 +379,40 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                             </span>
                                                         </p>
                                                     )}
+
+                                                    {booking.status === 'accepted' &&
+                                                        isUnpaid &&
+                                                        booking.payment_deadline_at && (
+                                                            <p className="flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-300">
+                                                                <Clock className="size-3.5 shrink-0" />
+                                                                <span>
+                                                                    Payment pending · Due{' '}
+                                                                    {formatDeadline(
+                                                                        booking.payment_deadline_at,
+                                                                    )}{' '}
+                                                                    (PHT)
+                                                                </span>
+                                                            </p>
+                                                        )}
+
+                                                    {booking.status === 'accepted' &&
+                                                        isConfirmedPaid && (
+                                                            <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                                                                <Check className="size-3.5 shrink-0" />
+                                                                <span>
+                                                                    Payment confirmed
+                                                                </span>
+                                                            </p>
+                                                        )}
+
+                                                    {booking.status === 'expired' && (
+                                                        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                                            <AlertCircle className="size-3.5 shrink-0" />
+                                                            <span>
+                                                                Payment deadline passed. Dates have been released.
+                                                            </span>
+                                                        </p>
+                                                    )}
                                                 </div>
                                             </div>
 
@@ -339,6 +425,38 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                         Total: ₱{formatPrice(booking.total_price,)}
                                                     </p>
                                                 </div>
+
+                                                {canOwnerCancelUnpaid && (
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        disabled={isAnyProcessing}
+                                                        onClick={() =>
+                                                            handleAction(
+                                                                booking.id,
+                                                                'owner-cancel',
+                                                            )
+                                                        }
+                                                        className="gap-1.5 text-destructive hover:cursor-pointer hover:bg-destructive/10 hover:text-destructive"
+                                                    >
+                                                        {isOwnerCancelling ? (
+                                                            <>
+                                                                <Spinner className="size-3.5" />
+                                                                <span>
+                                                                    Cancelling…
+                                                                </span>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <X className="size-3.5" />
+                                                                <span>
+                                                                    Cancel Unpaid
+                                                                </span>
+                                                            </>
+                                                        )}
+                                                    </Button>
+                                                )}
 
                                                 {isPending && (
                                                     <div className="flex items-center gap-2">

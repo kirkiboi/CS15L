@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property int $id
@@ -99,6 +101,25 @@ class Booking extends Model
     ];
 
     /**
+     * @var list<string>
+     */
+    public const UNPAID_PAYMENT_STATUSES = [
+        self::PAYMENT_STATUS_UNPAID,
+        self::PAYMENT_STATUS_PENDING,
+        self::PAYMENT_STATUS_FAILED,
+    ];
+
+    /**
+     * @var list<string>
+     */
+    public const CONFIRMED_PAYMENT_STATUSES = [
+        self::PAYMENT_STATUS_PAID,
+        self::PAYMENT_STATUS_HELD,
+        self::PAYMENT_STATUS_RELEASE_PENDING,
+        self::PAYMENT_STATUS_RELEASED,
+    ];
+
+    /**
      * The model's default values for attributes.
      *
      * @var array<string, mixed>
@@ -175,5 +196,61 @@ class Booking extends Model
     public function isCompleted(): bool
     {
         return $this->status === self::STATUS_COMPLETED;
+    }
+
+    public function isPaymentUnpaid(): bool
+    {
+        return in_array($this->payment_status, self::UNPAID_PAYMENT_STATUSES, true);
+    }
+
+    public function hasConfirmedPayment(): bool
+    {
+        return in_array($this->payment_status, self::CONFIRMED_PAYMENT_STATUSES, true);
+    }
+
+    public static function expireOverdue(
+        ?int $listingId = null,
+        ?int $ownerId = null,
+        ?int $renterId = null,
+        ?int $bookingId = null,
+    ): int {
+        $now = CarbonImmutable::now(config('app.timezone'));
+
+        return DB::transaction(function () use ($listingId, $ownerId, $renterId, $bookingId, $now): int {
+            $query = self::query()
+                ->where('status', self::STATUS_ACCEPTED)
+                ->whereIn('payment_status', self::UNPAID_PAYMENT_STATUSES)
+                ->whereNotNull('payment_deadline_at')
+                ->where('payment_deadline_at', '<=', $now);
+
+            if ($listingId !== null) {
+                $query->where('listing_id', $listingId);
+            }
+
+            if ($ownerId !== null) {
+                $query->where('owner_id', $ownerId);
+            }
+
+            if ($renterId !== null) {
+                $query->where('renter_id', $renterId);
+            }
+
+            if ($bookingId !== null) {
+                $query->whereKey($bookingId);
+            }
+
+            $ids = $query->lockForUpdate()->pluck('id');
+
+            if ($ids->isEmpty()) {
+                return 0;
+            }
+
+            return self::query()
+                ->whereIn('id', $ids)
+                ->update([
+                    'status' => self::STATUS_EXPIRED,
+                    'updated_at' => $now,
+                ]);
+        });
     }
 }

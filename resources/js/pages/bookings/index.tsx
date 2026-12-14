@@ -5,9 +5,9 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { AlertCircle, CalendarDays, Camera, User, } from 'lucide-react';
+import { AlertCircle, CalendarDays, Camera, Clock, User, } from 'lucide-react';
 
-type BookingStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | string;
+type BookingStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | 'expired' | string;
 
 type BookingListing = {
     id: number;
@@ -32,6 +32,8 @@ type BookingItem = {
     daily_rate: string | number;
     total_price: string | number;
     status: BookingStatus;
+    payment_status?: string;
+    payment_deadline_at?: string | null;
     created_at?: string | null;
     owner: BookingOwner | null;
     listing: BookingListing | null;
@@ -58,7 +60,32 @@ const STATUS_STYLES: Record<string, { label: string; className: string }> = {
         label: 'Cancelled',
         className: 'border-border bg-muted text-muted-foreground',
     },
+    expired: {
+        label: 'Expired',
+        className: 'border-border bg-muted text-muted-foreground',
+    },
 };
+
+function formatDeadline(isoString?: string | null): string | null {
+    if (!isoString) {
+        return null;
+    }
+
+    const date = new Date(isoString);
+
+    if (Number.isNaN(date.getTime())) {
+        return null;
+    }
+
+    return date.toLocaleString('en-US', {
+        timeZone: 'Asia/Manila',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+    });
+}
 
 function formatDate(dateString: string): string {
     const [year, month, day] = dateString.split('-').map(Number);
@@ -267,6 +294,33 @@ export default function BookingsIndex({ bookings }: Props) {
                                                             <AlertCircle className="size-3.5 shrink-0" />
                                                             <span>
                                                                 {availabilityNote}
+                                                            </span>
+                                                        </p>
+                                                    )}
+
+                                                    {booking.status === 'accepted' &&
+                                                        (!booking.payment_status ||
+                                                            ['unpaid', 'pending', 'failed'].includes(
+                                                                booking.payment_status,
+                                                            )) &&
+                                                        booking.payment_deadline_at && (
+                                                            <p className="flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-300">
+                                                                <Clock className="size-3.5 shrink-0" />
+                                                                <span>
+                                                                    Pay by{' '}
+                                                                    {formatDeadline(
+                                                                        booking.payment_deadline_at,
+                                                                    )}{' '}
+                                                                    (PHT)
+                                                                </span>
+                                                            </p>
+                                                        )}
+
+                                                    {booking.status === 'expired' && (
+                                                        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                                            <AlertCircle className="size-3.5 shrink-0" />
+                                                            <span>
+                                                                Payment deadline passed. This booking has expired.
                                                             </span>
                                                         </p>
                                                     )}
