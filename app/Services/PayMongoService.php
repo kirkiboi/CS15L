@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Booking;
 use App\Models\Payment;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -113,5 +114,72 @@ class PayMongoService
             'id' => $sessionId,
             'checkout_url' => $checkoutUrl,
         ];
+    }
+
+    /**
+     * Verify PayMongo's Paymongo-Signature header against the raw request body.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function verifyAndParseWebhook(string $rawPayload, ?string $signatureHeader): ?array
+    {
+        $webhookSecret = (string) config('services.paymongo.webhook_secret');
+
+        if ($webhookSecret === '' || $signatureHeader === null || trim($signatureHeader) === '' || $rawPayload === '') {
+            return null;
+        }
+
+        $parts = [];
+        foreach (explode(',', $signatureHeader) as $segment) {
+            $pair = explode('=', trim($segment), 2);
+            if (count($pair) !== 2 || $pair[0] === '') {
+                return null;
+            }
+            $parts[$pair[0]] = $pair[1];
+        }
+
+        $timestamp = $parts['t'] ?? null;
+        $testSignature = $parts['te'] ?? '';
+        $liveSignature = $parts['li'] ?? '';
+
+        if ($timestamp === null || ! ctype_digit($timestamp) || ($testSignature === '' && $liveSignature === '')) {
+            return null;
+        }
+
+        $toleranceSeconds = (int) config('services.paymongo.webhook_tolerance_seconds', 300);
+        if ($toleranceSeconds > 0) {
+            $nowTimestamp = CarbonImmutable::now()->timestamp;
+            if (abs($nowTimestamp - (int) $timestamp) > $toleranceSeconds) {
+                return null;
+            }
+        }
+
+        $expectedSignature = hash_hmac('sha256', "{$timestamp}.{$rawPayload}", $webhookSecret);
+        $matchesTest = $testSignature !== '' && hash_equals($expectedSignature, $testSignature);
+        $matchesLive = $liveSignature !== '' && hash_equals($expectedSignature, $liveSignature);
+
+        if (! $matchesTest && ! $matchesLive) {
+            return null;
+        }
+
+        $decoded = json_decode($rawPayload, true);
+        if (! is_array($decoded)) {
+            return null;
+        }
+
+        $livemode = data_get($decoded, 'data.attributes.livemode');
+        if (! is_bool($livemode)) {
+            return null;
+        }
+
+        if ($livemode && ! $matchesLive) {
+            return null;
+        }
+
+        if (! $livemode && ! $matchesTest) {
+            return null;
+        }
+
+        return $decoded;
     }
 }
