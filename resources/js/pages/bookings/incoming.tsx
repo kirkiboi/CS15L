@@ -7,7 +7,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { getManilaTodayDateString } from '@/lib/booking-pricing';
 import { AlertCircle, ArrowLeft, CalendarDays, Camera, Check, ClipboardList, Clock, User, X, } from 'lucide-react';
 
-type BookingStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | 'expired' | string;
+type BookingStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | 'expired' | 'ongoing' | 'completed' | string;
 
 type IncomingBookingListing = {
     id: number;
@@ -33,6 +33,8 @@ type IncomingBookingItem = {
     status: BookingStatus;
     payment_status?: string;
     payment_deadline_at?: string | null;
+    renter_handover_confirmed_at?: string | null;
+    owner_handover_confirmed_at?: string | null;
     created_at?: string | null;
     renter: BookingRenter | null;
     listing: IncomingBookingListing | null;
@@ -146,10 +148,10 @@ function getStatusDisplay(status: BookingStatus): {
 export default function IncomingBookings({ bookings, today }: Props) {
     const todayManila = today ?? getManilaTodayDateString();
     const { errors: pageErrors } = usePage<{ errors?: { booking?: string }; }>().props;
-    const [processingBooking, setProcessingBooking] = useState<{ id: number; action: 'accept' | 'decline' | 'owner-cancel'; } | null>(null);
+    const [processingBooking, setProcessingBooking] = useState<{ id: number; action: 'accept' | 'decline' | 'owner-cancel' | 'owner-handover'; } | null>(null);
     const [actionError, setActionError] = useState<{ bookingId: number; message: string; } | null>(null);
 
-    function handleAction(bookingId: number, action: 'accept' | 'decline' | 'owner-cancel') {
+    function handleAction(bookingId: number, action: 'accept' | 'decline' | 'owner-cancel' | 'owner-handover') {
         if (processingBooking !== null) {
             return;
         }
@@ -251,6 +253,15 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                 'released',
                                             ].includes(booking.payment_status),
                                     );
+                                    const renterHasConfirmed = Boolean(booking.renter_handover_confirmed_at);
+                                    const ownerHasConfirmed = Boolean(booking.owner_handover_confirmed_at);
+                                    const showHandoverStatus =
+                                        booking.status === 'ongoing' ||
+                                        (booking.status === 'accepted' && isConfirmedPaid);
+                                    const canConfirmHandover =
+                                        booking.status === 'accepted' &&
+                                        isConfirmedPaid &&
+                                        !ownerHasConfirmed;
                                     const isDeadlinePassed = Boolean(
                                         booking.payment_deadline_at &&
                                             new Date(
@@ -264,6 +275,7 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                     const isAccepting = processingBooking?.id === booking.id && processingBooking.action === 'accept';
                                     const isDeclining = processingBooking?.id === booking.id && processingBooking.action === 'decline';
                                     const isOwnerCancelling = processingBooking?.id === booking.id && processingBooking.action === 'owner-cancel';
+                                    const isOwnerConfirmingHandover = processingBooking?.id === booking.id && processingBooking.action === 'owner-handover';
                                     const isAnyProcessing = processingBooking !== null;
                                     const cardError = actionError?.bookingId === booking.id ? actionError.message : null;
 
@@ -405,6 +417,28 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                             </p>
                                                         )}
 
+                                                    {showHandoverStatus && (
+                                                        <div className="space-y-1 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs">
+                                                            <p className="font-semibold text-foreground">
+                                                                Equipment handover
+                                                            </p>
+                                                            <p className="text-muted-foreground">
+                                                                Renter: {renterHasConfirmed ? 'Confirmed' : 'Not confirmed'}
+                                                                {' · '}
+                                                                Owner: {ownerHasConfirmed ? 'Confirmed' : 'Not confirmed'}
+                                                            </p>
+                                                            <p className="font-medium text-foreground">
+                                                                {booking.status === 'ongoing'
+                                                                    ? 'Both parties confirmed. The rental is ongoing.'
+                                                                    : renterHasConfirmed !== ownerHasConfirmed
+                                                                        ? ownerHasConfirmed
+                                                                            ? 'You confirmed handover. Waiting for the renter.'
+                                                                            : 'The renter confirmed handover. Please confirm to start the rental.'
+                                                                        : 'Both parties must confirm before the rental can begin.'}
+                                                            </p>
+                                                        </div>
+                                                    )}
+
                                                     {booking.status === 'expired' && (
                                                         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                                                             <AlertCircle className="size-3.5 shrink-0" />
@@ -425,6 +459,30 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                         Total: ₱{formatPrice(booking.total_price,)}
                                                     </p>
                                                 </div>
+
+                                                {canConfirmHandover && (
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        disabled={isAnyProcessing}
+                                                        onClick={() =>
+                                                            handleAction(
+                                                                booking.id,
+                                                                'owner-handover',
+                                                            )
+                                                        }
+                                                        className="gap-1.5"
+                                                    >
+                                                        {isOwnerConfirmingHandover ? (
+                                                            <>
+                                                                <Spinner className="size-3.5" />
+                                                                <span>Confirming…</span>
+                                                            </>
+                                                        ) : (
+                                                            <span>Confirm Equipment Handover</span>
+                                                        )}
+                                                    </Button>
+                                                )}
 
                                                 {canOwnerCancelUnpaid && (
                                                     <Button

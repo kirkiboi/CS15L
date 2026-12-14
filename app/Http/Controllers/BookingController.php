@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Models\Listing;
+use App\Models\Payment;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -108,6 +109,8 @@ class BookingController extends Controller
                     'status' => $booking->status,
                     'payment_status' => $booking->payment_status,
                     'payment_deadline_at' => $booking->payment_deadline_at?->toISOString(),
+                    'renter_handover_confirmed_at' => $booking->renter_handover_confirmed_at?->toISOString(),
+                    'owner_handover_confirmed_at' => $booking->owner_handover_confirmed_at?->toISOString(),
                     'created_at' => $booking->created_at?->toISOString(),
                     'owner' => $booking->owner ? [
                         'id' => $booking->owner->id,
@@ -158,6 +161,8 @@ class BookingController extends Controller
                     'status' => $booking->status,
                     'payment_status' => $booking->payment_status,
                     'payment_deadline_at' => $booking->payment_deadline_at?->toISOString(),
+                    'renter_handover_confirmed_at' => $booking->renter_handover_confirmed_at?->toISOString(),
+                    'owner_handover_confirmed_at' => $booking->owner_handover_confirmed_at?->toISOString(),
                     'created_at' => $booking->created_at?->toISOString(),
                     'renter' => $booking->renter ? [
                         'id' => $booking->renter->id,
@@ -506,6 +511,96 @@ class BookingController extends Controller
         ]);
 
         return to_route('bookings.incoming');
+    }
+
+    public function renterHandover(Request $request, Booking $booking): RedirectResponse
+    {
+        return $this->confirmHandover($request, $booking, 'renter');
+    }
+
+    public function ownerHandover(Request $request, Booking $booking): RedirectResponse
+    {
+        return $this->confirmHandover($request, $booking, 'owner');
+    }
+
+    private function confirmHandover(Request $request, Booking $booking, string $party): RedirectResponse
+    {
+        $user = $request->user();
+        $returnRoute = $party === 'renter' ? 'bookings.index' : 'bookings.incoming';
+
+        $result = DB::transaction(function () use ($booking, $user, $party): string {
+            $lockedBooking = Booking::query()
+                ->whereKey($booking->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $partyId = $party === 'renter' ? $lockedBooking->renter_id : $lockedBooking->owner_id;
+            abort_unless(
+                $partyId === $user->id,
+                403,
+                'You are not authorized to confirm handover for this booking.'
+            );
+
+            if (! $lockedBooking->isAccepted()) {
+                return 'not_accepted';
+            }
+
+            $hasSuccessfulPayment = $lockedBooking->hasConfirmedPayment()
+                && $lockedBooking->payments()
+                    ->where('provider', Payment::PROVIDER_PAYMONGO)
+                    ->where('status', Payment::STATUS_PAID)
+                    ->exists();
+
+            if (! $hasSuccessfulPayment) {
+                return 'payment_required';
+            }
+
+            $timestampColumn = $party === 'renter'
+                ? 'renter_handover_confirmed_at'
+                : 'owner_handover_confirmed_at';
+
+            if ($lockedBooking->{$timestampColumn} !== null) {
+                return 'already_confirmed';
+            }
+
+            $lockedBooking->update([
+                $timestampColumn => CarbonImmutable::now(config('app.timezone')),
+            ]);
+
+            if (
+                $lockedBooking->renter_handover_confirmed_at !== null
+                && $lockedBooking->owner_handover_confirmed_at !== null
+            ) {
+                $lockedBooking->update([
+                    'status' => Booking::STATUS_ONGOING,
+                ]);
+
+                return 'ongoing';
+            }
+
+            return 'confirmed';
+        });
+
+        if ($result === 'not_accepted') {
+            return $this->bookingErrorResponse($returnRoute, 'Handover can only be confirmed for an accepted booking.');
+        }
+
+        if ($result === 'payment_required') {
+            return $this->bookingErrorResponse($returnRoute, 'A successful payment is required before handover can be confirmed.');
+        }
+
+        if ($result === 'already_confirmed') {
+            return $this->bookingErrorResponse($returnRoute, 'You have already confirmed equipment handover.');
+        }
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => $result === 'ongoing'
+                ? 'Both parties confirmed handover. The rental is now ongoing.'
+                : 'Handover confirmed. Waiting for the other party to confirm.',
+        ]);
+
+        return to_route($returnRoute);
     }
 
     private function bookingErrorResponse(string $route, string $message): RedirectResponse
