@@ -6,19 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import {
-    calculateEstimatedTotal,
-    formatPeso,
-    getManilaTodayDateString,
-} from '@/lib/booking-pricing';
-import {
-    ArrowLeft,
-    CalendarDays,
-    Camera,
-    MapPin,
-    Tag,
-    User,
-} from 'lucide-react';
+import { calculateEstimatedTotal, formatPeso, getManilaTodayDateString } from '@/lib/booking-pricing';
+import { ArrowLeft, CalendarDays, Camera, MapPin, Tag, User, } from 'lucide-react';
 
 type ListingOwner = {
     id: number;
@@ -50,28 +39,11 @@ type BookingFormData = {
 
 export default function BookingCreate({ listing, today }: Props) {
     const minDate = today ?? getManilaTodayDateString();
-    const { data, setData, post, processing, errors } =
-        useForm<BookingFormData>({
-            start_date: '',
-            end_date: '',
-        });
-
+    const { data, setData, post, processing, errors } = useForm<BookingFormData>({ start_date: '', end_date: '', });
     const isAvailable = listing.status === 'available';
-    const isPastStartDate =
-        Boolean(data.start_date) && data.start_date < minDate;
-    const isEndBeforeStart =
-        Boolean(data.start_date) &&
-        Boolean(data.end_date) &&
-        data.end_date < data.start_date;
-
-    const estimate =
-        !isPastStartDate && !isEndBeforeStart
-            ? calculateEstimatedTotal(
-                listing.price_per_day,
-                data.start_date,
-                data.end_date,
-            )
-            : null;
+    const isPastStartDate = Boolean(data.start_date) && data.start_date < minDate;
+    const isEndBeforeStart = Boolean(data.start_date) && Boolean(data.end_date) && data.end_date < data.start_date;
+    const estimate = !isPastStartDate && !isEndBeforeStart ? calculateEstimatedTotal(listing.price_per_day, data.start_date, data.end_date,) : null;
 
     function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
@@ -90,8 +62,7 @@ export default function BookingCreate({ listing, today }: Props) {
                         asChild
                         variant="outline"
                         size="sm"
-                        className="gap-2"
-                    >
+                        className="gap-2">
                         <Link href={`/listings/${listing.id}`}>
                             <ArrowLeft className="size-4" />
                             Back to Listing
@@ -112,8 +83,7 @@ export default function BookingCreate({ listing, today }: Props) {
                                 Listing is currently unavailable
                             </h2>
                             <p className="mt-2 max-w-md text-sm text-muted-foreground">
-                                This equipment is not accepting rental requests
-                                right now.
+                                This equipment is not accepting rental requests right now.
                             </p>
                             <Button asChild className="mt-6" variant="outline">
                                 <Link href={`/listings/${listing.id}`}>
@@ -145,8 +115,7 @@ export default function BookingCreate({ listing, today }: Props) {
                                     <div className="space-y-3 p-5">
                                         <Badge
                                             variant="outline"
-                                            className="gap-1 font-medium"
-                                        >
+                                            className="gap-1 font-medium">
                                             <Tag className="size-3" />
                                             {listing.category}
                                         </Badge>
@@ -166,8 +135,7 @@ export default function BookingCreate({ listing, today }: Props) {
                                                 <span>
                                                     Owner:{' '}
                                                     <span className="font-medium text-foreground">
-                                                        {listing.owner?.name ??
-                                                            'Community Member'}
+                                                        {listing.owner?.name ?? 'Community Member'}
                                                     </span>
                                                 </span>
                                             </p>
@@ -176,9 +144,7 @@ export default function BookingCreate({ listing, today }: Props) {
                                                 <p className="flex items-center gap-2">
                                                     <MapPin className="size-4 shrink-0" />
                                                     <span>
-                                                        {
-                                                            listing.pickup_location
-                                                        }
+                                                        {listing.pickup_location}
                                                     </span>
                                                 </p>
                                             )}
@@ -189,12 +155,9 @@ export default function BookingCreate({ listing, today }: Props) {
                                                 Daily Rental Rate
                                             </span>
                                             <p className="mt-1 text-2xl font-extrabold text-foreground">
-                                                {formatPeso(
-                                                    listing.price_per_day,
-                                                )}
+                                                {formatPeso(listing.price_per_day,)}
                                                 <span className="text-sm font-normal text-muted-foreground">
-                                                    {' '}
-                                                    / day
+                                                    {' '} / day
                                                 </span>
                                             </p>
                                         </div>
@@ -205,8 +168,7 @@ export default function BookingCreate({ listing, today }: Props) {
                             <div className="lg:col-span-7">
                                 <form
                                     onSubmit={handleSubmit}
-                                    className="space-y-6 rounded-xl border border-border bg-card p-6 shadow-xs"
-                                >
+                                    className="space-y-6 rounded-xl border border-border bg-card p-6 shadow-xs">
                                     <div className="flex items-center gap-2 border-b border-border pb-4">
                                         <CalendarDays className="size-5 text-primary" />
                                         <div>
@@ -214,8 +176,7 @@ export default function BookingCreate({ listing, today }: Props) {
                                                 Rental Dates
                                             </h2>
                                             <p className="text-xs text-muted-foreground">
-                                                Both start and end dates are
-                                                counted inclusively.
+                                                Both start and end dates are counted inclusively.
                                             </p>
                                         </div>
                                     </div>
@@ -231,12 +192,7 @@ export default function BookingCreate({ listing, today }: Props) {
                                                 type="date"
                                                 min={minDate}
                                                 value={data.start_date}
-                                                onChange={(e) =>
-                                                    setData(
-                                                        'start_date',
-                                                        e.target.value,
-                                                    )
-                                                }
+                                                onChange={(e) => setData('start_date', e.target.value,)}
                                                 required
                                             />
                                             <InputError
@@ -245,8 +201,7 @@ export default function BookingCreate({ listing, today }: Props) {
                                             {!errors.start_date &&
                                                 isPastStartDate && (
                                                     <p className="text-sm text-destructive">
-                                                        The start date cannot be
-                                                        in the past.
+                                                        The start date cannot be in the past.
                                                     </p>
                                                 )}
                                         </div>
@@ -261,12 +216,7 @@ export default function BookingCreate({ listing, today }: Props) {
                                                 type="date"
                                                 min={data.start_date || minDate}
                                                 value={data.end_date}
-                                                onChange={(e) =>
-                                                    setData(
-                                                        'end_date',
-                                                        e.target.value,
-                                                    )
-                                                }
+                                                onChange={(e) => setData('end_date', e.target.value,)}
                                                 required
                                             />
                                             <InputError
@@ -275,8 +225,7 @@ export default function BookingCreate({ listing, today }: Props) {
                                             {!errors.end_date &&
                                                 isEndBeforeStart && (
                                                     <p className="text-sm text-destructive">
-                                                        The end date must be on
-                                                        or after the start date.
+                                                        The end date must be on or after the start date.
                                                     </p>
                                                 )}
                                         </div>
@@ -291,18 +240,10 @@ export default function BookingCreate({ listing, today }: Props) {
                                             <div className="mt-3 space-y-2">
                                                 <div className="flex items-center justify-between text-sm text-muted-foreground">
                                                     <span>
-                                                        {formatPeso(
-                                                            listing.price_per_day,
-                                                        )}{' '}
-                                                        × {estimate.days}{' '}
-                                                        {estimate.days === 1
-                                                            ? 'rental day'
-                                                            : 'rental days'}
+                                                        {formatPeso(listing.price_per_day,)}{' '}× {estimate.days}{' '} {estimate.days === 1 ? 'rental day' : 'rental days'}
                                                     </span>
                                                     <span className="font-medium text-foreground">
-                                                        {formatPeso(
-                                                            estimate.total,
-                                                        )}
+                                                        {formatPeso(estimate.total,)}
                                                     </span>
                                                 </div>
 
@@ -311,18 +252,13 @@ export default function BookingCreate({ listing, today }: Props) {
                                                         Total
                                                     </span>
                                                     <span className="text-2xl font-extrabold text-foreground">
-                                                        {formatPeso(
-                                                            estimate.total,
-                                                        )}
+                                                        {formatPeso(estimate.total,)}
                                                     </span>
                                                 </div>
                                             </div>
                                         ) : (
                                             <p className="mt-2 text-sm text-muted-foreground">
-                                                {isPastStartDate ||
-                                                    isEndBeforeStart
-                                                    ? 'Adjust your selected dates to view the rental total.'
-                                                    : 'Select a start and end date to see the total rental price.'}
+                                                {isPastStartDate || isEndBeforeStart ? 'Adjust your selected dates to view the rental total.' : 'Select a start and end date to see the total rental price.'}
                                             </p>
                                         )}
                                     </div>
@@ -331,15 +267,9 @@ export default function BookingCreate({ listing, today }: Props) {
                                         <Button
                                             asChild
                                             variant="outline"
-                                            className={
-                                                processing
-                                                    ? 'pointer-events-none opacity-50'
-                                                    : ''
-                                            }
-                                        >
+                                            className={processing ? 'pointer-events-none opacity-50' : ''}>
                                             <Link
-                                                href={`/listings/${listing.id}`}
-                                            >
+                                                href={`/listings/${listing.id}`}>
                                                 Cancel
                                             </Link>
                                         </Button>
@@ -347,13 +277,12 @@ export default function BookingCreate({ listing, today }: Props) {
                                         <Button
                                             type="submit"
                                             disabled={processing}
-                                            className="gap-2 hover:cursor-pointer"
-                                        >
+                                            className="gap-2 hover:cursor-pointer">
                                             {processing ? (
                                                 <>
                                                     <Spinner className="size-4" />
                                                     <span>
-                                                        Submitting Request…
+                                                        Submit Rental Request
                                                     </span>
                                                 </>
                                             ) : (

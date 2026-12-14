@@ -281,4 +281,142 @@ class BookingRequestTest extends TestCase
         $this->assertDatabaseCount('bookings', 2);
         $this->assertSame('available', $listing->fresh()->status);
     }
+
+    public function test_booking_requests_overlapping_accepted_booking_are_rejected_without_creating_record(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-07 10:00:00', 'Asia/Manila'));
+
+        $owner = User::factory()->create();
+        $renterOne = User::factory()->create();
+        $renterTwo = User::factory()->create();
+        $listing = $this->createListing($owner);
+
+        $accepted = Booking::create([
+            'listing_id' => $listing->id,
+            'owner_id' => $owner->id,
+            'renter_id' => $renterOne->id,
+            'start_date' => '2026-12-10',
+            'end_date' => '2026-12-12',
+            'daily_rate' => '1500.00',
+            'total_price' => '4500.00',
+            'status' => Booking::STATUS_ACCEPTED,
+        ]);
+
+        $overlappingRanges = [
+            ['2026-12-10', '2026-12-12'], // exact same range
+            ['2026-12-08', '2026-12-10'], // shares first boundary date
+            ['2026-12-12', '2026-12-14'], // shares last boundary date
+            ['2026-12-11', '2026-12-11'], // interior overlap
+        ];
+
+        foreach ($overlappingRanges as [$start, $end]) {
+            $response = $this->actingAs($renterTwo)
+                ->from(route('listings.bookings.create', $listing))
+                ->post(route('listings.bookings.store', $listing), [
+                    'start_date' => $start,
+                    'end_date' => $end,
+                ]);
+
+            $response->assertRedirect(route('listings.bookings.create', $listing));
+            $response->assertSessionHasErrors([
+                'start_date' => 'These dates are no longer available. Please choose different dates.',
+            ]);
+        }
+
+        $this->assertDatabaseCount('bookings', 1);
+        $this->assertSame(Booking::STATUS_ACCEPTED, $accepted->fresh()->status);
+    }
+
+    public function test_booking_requests_immediately_before_and_after_accepted_booking_are_allowed(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-07 10:00:00', 'Asia/Manila'));
+
+        $owner = User::factory()->create();
+        $renterOne = User::factory()->create();
+        $renterTwo = User::factory()->create();
+        $listing = $this->createListing($owner);
+
+        Booking::create([
+            'listing_id' => $listing->id,
+            'owner_id' => $owner->id,
+            'renter_id' => $renterOne->id,
+            'start_date' => '2026-12-10',
+            'end_date' => '2026-12-12',
+            'daily_rate' => '1500.00',
+            'total_price' => '4500.00',
+            'status' => Booking::STATUS_ACCEPTED,
+        ]);
+
+        $this->actingAs($renterTwo)->post(route('listings.bookings.store', $listing), [
+            'start_date' => '2026-12-08',
+            'end_date' => '2026-12-09',
+        ])->assertRedirect(route('listings.show', $listing));
+
+        $this->actingAs($renterTwo)->post(route('listings.bookings.store', $listing), [
+            'start_date' => '2026-12-13',
+            'end_date' => '2026-12-15',
+        ])->assertRedirect(route('listings.show', $listing));
+
+        $this->assertDatabaseCount('bookings', 3);
+    }
+
+    public function test_pending_declined_and_cancelled_bookings_do_not_block_new_booking_requests(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-07 10:00:00', 'Asia/Manila'));
+
+        $owner = User::factory()->create();
+        $renterOne = User::factory()->create();
+        $renterTwo = User::factory()->create();
+        $listing = $this->createListing($owner);
+
+        foreach ([Booking::STATUS_PENDING, Booking::STATUS_DECLINED, Booking::STATUS_CANCELLED] as $status) {
+            Booking::create([
+                'listing_id' => $listing->id,
+                'owner_id' => $owner->id,
+                'renter_id' => $renterOne->id,
+                'start_date' => '2026-12-10',
+                'end_date' => '2026-12-12',
+                'daily_rate' => '1500.00',
+                'total_price' => '4500.00',
+                'status' => $status,
+            ]);
+        }
+
+        $this->actingAs($renterTwo)->post(route('listings.bookings.store', $listing), [
+            'start_date' => '2026-12-10',
+            'end_date' => '2026-12-12',
+        ])->assertRedirect(route('listings.show', $listing));
+
+        $this->assertDatabaseCount('bookings', 4);
+    }
+
+    public function test_accepted_booking_for_different_listing_does_not_block_new_booking_request(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-07 10:00:00', 'Asia/Manila'));
+
+        $owner = User::factory()->create();
+        $renterOne = User::factory()->create();
+        $renterTwo = User::factory()->create();
+
+        $listingOne = $this->createListing($owner, ['title' => 'Sony A7 IV']);
+        $listingTwo = $this->createListing($owner, ['title' => 'Canon R5']);
+
+        Booking::create([
+            'listing_id' => $listingOne->id,
+            'owner_id' => $owner->id,
+            'renter_id' => $renterOne->id,
+            'start_date' => '2026-12-10',
+            'end_date' => '2026-12-12',
+            'daily_rate' => '1500.00',
+            'total_price' => '4500.00',
+            'status' => Booking::STATUS_ACCEPTED,
+        ]);
+
+        $this->actingAs($renterTwo)->post(route('listings.bookings.store', $listingTwo), [
+            'start_date' => '2026-12-10',
+            'end_date' => '2026-12-12',
+        ])->assertRedirect(route('listings.show', $listingTwo));
+
+        $this->assertDatabaseCount('bookings', 2);
+    }
 }
