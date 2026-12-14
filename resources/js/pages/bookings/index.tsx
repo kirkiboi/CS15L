@@ -5,7 +5,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { AlertCircle, CalendarDays, Camera, Clock, User, } from 'lucide-react';
+import { AlertCircle, CalendarDays, Camera, Clock, CreditCard, User, } from 'lucide-react';
 
 type BookingStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | 'expired' | string;
 
@@ -124,11 +124,57 @@ function getStatusDisplay(status: BookingStatus): {
     };
 }
 
+const PAYMENT_STATUS_LABELS: Record<string, string> = {
+    unpaid: 'Unpaid',
+    pending: 'Checkout Pending',
+    paid: 'Paid',
+    held: 'Paid (Held)',
+    release_pending: 'Paid (Release Pending)',
+    released: 'Paid (Released)',
+    failed: 'Payment Failed',
+    refunded: 'Refunded',
+};
+
+function getPaymentStatusLabel(paymentStatus?: string): string {
+    const key = (paymentStatus ?? 'unpaid').toLowerCase();
+
+    return PAYMENT_STATUS_LABELS[key] ?? key;
+}
+
 export default function BookingsIndex({ bookings }: Props) {
     const { errors: pageErrors } = usePage<{ errors?: { booking?: string }; }>().props;
     const [cancellingId, setCancellingId] = useState<number | null>(null);
     const [isCancelling, setIsCancelling] = useState(false);
+    const [payingId, setPayingId] = useState<number | null>(null);
     const [actionError, setActionError] = useState<{ bookingId: number; message: string; } | null>(null);
+
+    function handlePayNow(bookingId: number) {
+        if (payingId !== null || isCancelling) {
+            return;
+        }
+
+        setActionError(null);
+        setPayingId(bookingId);
+
+        router.post(
+            `/bookings/${bookingId}/checkout`,
+            {},
+            {
+                preserveScroll: true,
+                onError: (errors) => {
+                    if (errors.booking) {
+                        setActionError({
+                            bookingId,
+                            message: errors.booking,
+                        });
+                    }
+                },
+                onFinish: () => {
+                    setPayingId(null);
+                },
+            },
+        );
+    }
 
     function handleCancelBooking(bookingId: number) {
         if (isCancelling) {
@@ -302,6 +348,21 @@ export default function BookingsIndex({ bookings }: Props) {
                                                         (!booking.payment_status ||
                                                             ['unpaid', 'pending', 'failed'].includes(
                                                                 booking.payment_status,
+                                                            )) && (
+                                                            <p className="text-xs font-medium text-muted-foreground">
+                                                                Payment Status:{' '}
+                                                                <span className="text-foreground">
+                                                                    {getPaymentStatusLabel(
+                                                                        booking.payment_status,
+                                                                    )}
+                                                                </span>
+                                                            </p>
+                                                        )}
+
+                                                    {booking.status === 'accepted' &&
+                                                        (!booking.payment_status ||
+                                                            ['unpaid', 'pending', 'failed'].includes(
+                                                                booking.payment_status,
                                                             )) &&
                                                         booking.payment_deadline_at && (
                                                             <p className="flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-300">
@@ -346,8 +407,61 @@ export default function BookingsIndex({ bookings }: Props) {
                                                     </p>
                                                 </div>
 
-                                                {(canViewListing || canCancel) && (
+                                                {(canViewListing ||
+                                                    canCancel ||
+                                                    (booking.status === 'accepted' &&
+                                                        (!booking.payment_status ||
+                                                            ['unpaid', 'pending', 'failed'].includes(
+                                                                booking.payment_status,
+                                                            )) &&
+                                                        (!booking.payment_deadline_at ||
+                                                            new Date(
+                                                                booking.payment_deadline_at,
+                                                            ).getTime() > Date.now()))) && (
                                                     <div className="flex flex-wrap items-center gap-2">
+                                                        {booking.status === 'accepted' &&
+                                                            (!booking.payment_status ||
+                                                                ['unpaid', 'pending', 'failed'].includes(
+                                                                    booking.payment_status,
+                                                                )) &&
+                                                            (!booking.payment_deadline_at ||
+                                                                new Date(
+                                                                    booking.payment_deadline_at,
+                                                                ).getTime() > Date.now()) && (
+                                                                <Button
+                                                                    type="button"
+                                                                    size="sm"
+                                                                    disabled={
+                                                                        payingId !==
+                                                                            null ||
+                                                                        isCancelling
+                                                                    }
+                                                                    onClick={() =>
+                                                                        handlePayNow(
+                                                                            booking.id,
+                                                                        )
+                                                                    }
+                                                                    className="gap-1.5 hover:cursor-pointer"
+                                                                >
+                                                                    {payingId ===
+                                                                    booking.id ? (
+                                                                        <>
+                                                                            <Spinner className="size-3.5" />
+                                                                            <span>
+                                                                                Redirecting…
+                                                                            </span>
+                                                                        </>
+                                                                    ) : (
+                                                                        <>
+                                                                            <CreditCard className="size-3.5" />
+                                                                            <span>
+                                                                                Pay Now
+                                                                            </span>
+                                                                        </>
+                                                                    )}
+                                                                </Button>
+                                                            )}
+
                                                         {canCancel && (
                                                             <AlertDialog
                                                                 open={cancellingId === booking.id}
