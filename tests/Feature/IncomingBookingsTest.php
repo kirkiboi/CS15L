@@ -213,4 +213,55 @@ class IncomingBookingsTest extends TestCase
             ->has('bookings', 0)
         );
     }
+
+    public function test_incoming_bookings_passes_application_timezone_today_and_allows_declining_expired_requests(): void
+    {
+        // 2026-12-14 01:00 Asia/Manila is still 2026-12-13 17:00 UTC.
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 01:00:00', 'Asia/Manila'));
+
+        $owner = User::factory()->create();
+        $renter = User::factory()->create();
+        $listing = $this->createListing($owner);
+
+        $sameDayBooking = Booking::create([
+            'listing_id' => $listing->id,
+            'owner_id' => $owner->id,
+            'renter_id' => $renter->id,
+            'start_date' => '2026-12-14',
+            'end_date' => '2026-12-15',
+            'daily_rate' => '1500.00',
+            'total_price' => '3000.00',
+            'status' => Booking::STATUS_PENDING,
+        ]);
+
+        $pastBooking = Booking::create([
+            'listing_id' => $listing->id,
+            'owner_id' => $owner->id,
+            'renter_id' => $renter->id,
+            'start_date' => '2026-12-13',
+            'end_date' => '2026-12-14',
+            'daily_rate' => '1500.00',
+            'total_price' => '3000.00',
+            'status' => Booking::STATUS_PENDING,
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('bookings.incoming'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('bookings/incoming')
+                ->where('today', '2026-12-14')
+                ->has('bookings', 2)
+            );
+
+        $this->actingAs($owner)
+            ->post(route('bookings.decline', $sameDayBooking))
+            ->assertRedirect(route('bookings.incoming'));
+        $this->assertSame(Booking::STATUS_DECLINED, $sameDayBooking->fresh()->status);
+
+        $this->actingAs($owner)
+            ->post(route('bookings.decline', $pastBooking))
+            ->assertRedirect(route('bookings.incoming'));
+        $this->assertSame(Booking::STATUS_DECLINED, $pastBooking->fresh()->status);
+    }
 }

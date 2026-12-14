@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -41,7 +42,12 @@ class BookingController extends Controller
     public function create(Request $request, Listing $listing): Response
     {
         $this->ensureListingIsBookable($listing, $request->user());
-
+        $acceptedBookings = Booking::query()
+            ->where('listing_id', $listing->id)
+            ->where('status', Booking::STATUS_ACCEPTED)
+            ->get(['start_date', 'end_date'])
+            ->map(fn (Booking $booking) => ['start_date' => $booking->start_date->toDateString(),'end_date' => $booking->end_date->toDateString(),])
+            ->values();
         $listing->load([
             'images',
             'user:id,name',
@@ -63,6 +69,7 @@ class BookingController extends Controller
                     'name' => $listing->user->name,
                 ] : null,
             ],
+            'acceptedBookings' => $acceptedBookings,
             'today' => CarbonImmutable::today('Asia/Manila')->toDateString(),
         ]);
     }
@@ -156,6 +163,7 @@ class BookingController extends Controller
 
         return Inertia::render('bookings/incoming', [
             'bookings' => $bookings,
+            'today' => CarbonImmutable::today(config('app.timezone'))->toDateString(),
         ]);
     }
 
@@ -183,16 +191,51 @@ class BookingController extends Controller
         $dailyRateCents = (int) round((float) $listing->price_per_day * 100);
         $totalPriceCents = $dailyRateCents * $rentalDays;
 
-        Booking::create([
-            'listing_id' => $listing->id,
-            'owner_id' => $listing->user_id,
-            'renter_id' => $user->id,
-            'start_date' => $startDate->toDateString(),
-            'end_date' => $endDate->toDateString(),
-            'daily_rate' => number_format($dailyRateCents / 100, 2, '.', ''),
-            'total_price' => number_format($totalPriceCents / 100, 2, '.', ''),
-            'status' => Booking::STATUS_PENDING,
-        ]);
+        $created = DB::transaction(function () use (
+            $listing,
+            $user,
+            $startDate,
+            $endDate,
+            $dailyRateCents,
+            $totalPriceCents,
+        ): bool {
+            $lockedListing = Listing::query()
+                ->whereKey($listing->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->ensureListingIsBookable($lockedListing, $user);
+
+            $hasOverlap = Booking::query()
+                ->where('listing_id', $lockedListing->id)
+                ->where('status', Booking::STATUS_ACCEPTED)
+                ->whereDate('start_date', '<=', $endDate->toDateString())
+                ->whereDate('end_date', '>=', $startDate->toDateString())
+                ->exists();
+
+            if ($hasOverlap) {
+                return false;
+            }
+
+            Booking::create([
+                'listing_id' => $lockedListing->id,
+                'owner_id' => $lockedListing->user_id,
+                'renter_id' => $user->id,
+                'start_date' => $startDate->toDateString(),
+                'end_date' => $endDate->toDateString(),
+                'daily_rate' => number_format($dailyRateCents / 100, 2, '.', ''),
+                'total_price' => number_format($totalPriceCents / 100, 2, '.', ''),
+                'status' => Booking::STATUS_PENDING,
+            ]);
+
+            return true;
+        });
+
+        if (! $created) {
+            throw ValidationException::withMessages([
+                'start_date' => 'These dates are no longer available. Please choose different dates.',
+            ]);
+        }
 
         Inertia::flash('toast', [
             'type' => 'success',

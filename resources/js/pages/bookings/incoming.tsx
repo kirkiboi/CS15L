@@ -4,6 +4,7 @@ import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { getManilaTodayDateString } from '@/lib/booking-pricing';
 import { AlertCircle, ArrowLeft, CalendarDays, Camera, Check, ClipboardList, Clock, User, X, } from 'lucide-react';
 
 type BookingStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | string;
@@ -37,6 +38,7 @@ type IncomingBookingItem = {
 
 type Props = {
     bookings: IncomingBookingItem[];
+    today?: string;
 };
 
 const STATUS_STYLES: Record<string, { label: string; className: string }> = {
@@ -114,7 +116,8 @@ function getStatusDisplay(status: BookingStatus): {
     };
 }
 
-export default function IncomingBookings({ bookings }: Props) {
+export default function IncomingBookings({ bookings, today }: Props) {
+    const todayManila = today ?? getManilaTodayDateString();
     const { errors: pageErrors } = usePage<{ errors?: { booking?: string }; }>().props;
     const [processingBooking, setProcessingBooking] = useState<{ id: number; action: 'accept' | 'decline'; } | null>(null);
     const [actionError, setActionError] = useState<{ bookingId: number; message: string; } | null>(null);
@@ -204,6 +207,9 @@ export default function IncomingBookings({ bookings }: Props) {
                                     const requestedOn = formatRequestDate(booking.created_at,);
                                     const listingNote = !listing ? 'Listing no longer exists' : listing.is_archived ? 'Listing is archived' : listing.status !== 'available' ? 'Listing is currently unavailable' : null;
                                     const isPending = booking.status === 'pending';
+                                    const isExpiredOrSameDay =
+                                        isPending &&
+                                        booking.start_date <= todayManila;
                                     const isAccepting = processingBooking?.id === booking.id && processingBooking.action === 'accept';
                                     const isDeclining = processingBooking?.id === booking.id && processingBooking.action === 'decline';
                                     const isAnyProcessing = processingBooking !== null;
@@ -312,6 +318,15 @@ export default function IncomingBookings({ bookings }: Props) {
                                                             </span>
                                                         </p>
                                                     )}
+
+                                                    {isExpiredOrSameDay && (
+                                                        <p className="flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-300">
+                                                            <AlertCircle className="size-3.5 shrink-0" />
+                                                            <span>
+                                                                Accepting this booking request is disabled as its start date is today or has already passed. You may still decline this request.
+                                                            </span>
+                                                        </p>
+                                                    )}
                                                 </div>
                                             </div>
 
@@ -327,28 +342,30 @@ export default function IncomingBookings({ bookings }: Props) {
 
                                                 {isPending && (
                                                     <div className="flex items-center gap-2">
-                                                        <Button
-                                                            type="button"
-                                                            size="sm"
-                                                            disabled={isAnyProcessing}
-                                                            onClick={() => handleAction(booking.id, 'accept',)}
-                                                            className="flex-1 gap-1.5 bg-emerald-600 text-white hover:cursor-pointer hover:bg-emerald-700 sm:flex-initial">
-                                                            {isAccepting ? (
-                                                                <>
-                                                                    <Spinner className="size-3.5" />
-                                                                    <span>
-                                                                        Accept
-                                                                    </span>
-                                                                </>
-                                                            ) : (
-                                                                <>
-                                                                    <Check className="size-3.5" />
-                                                                    <span>
-                                                                        Accept
-                                                                    </span>
-                                                                </>
-                                                            )}
-                                                        </Button>
+                                                        {!isExpiredOrSameDay && (
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                disabled={isAnyProcessing}
+                                                                onClick={() => handleAction(booking.id, 'accept',)}
+                                                                className="flex-1 gap-1.5 bg-emerald-600 text-white hover:cursor-pointer hover:bg-emerald-700 sm:flex-initial">
+                                                                {isAccepting ? (
+                                                                    <>
+                                                                        <Spinner className="size-3.5" />
+                                                                        <span>
+                                                                            Accept
+                                                                        </span>
+                                                                    </>
+                                                                ) : (
+                                                                    <>
+                                                                        <Check className="size-3.5" />
+                                                                        <span>
+                                                                            Accept
+                                                                        </span>
+                                                                    </>
+                                                                )}
+                                                            </Button>
+                                                        )}
 
                                                         <Button
                                                             type="button"
