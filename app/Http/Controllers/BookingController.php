@@ -42,7 +42,12 @@ class BookingController extends Controller
     public function create(Request $request, Listing $listing): Response
     {
         $this->ensureListingIsBookable($listing, $request->user());
-
+        $acceptedBookings = Booking::query()
+            ->where('listing_id', $listing->id)
+            ->where('status', Booking::STATUS_ACCEPTED)
+            ->get(['start_date', 'end_date'])
+            ->map(fn (Booking $booking) => ['start_date' => $booking->start_date->toDateString(),'end_date' => $booking->end_date->toDateString(),])
+            ->values();
         $listing->load([
             'images',
             'user:id,name',
@@ -64,6 +69,7 @@ class BookingController extends Controller
                     'name' => $listing->user->name,
                 ] : null,
             ],
+            'acceptedBookings' => $acceptedBookings,
             'today' => CarbonImmutable::today('Asia/Manila')->toDateString(),
         ]);
     }

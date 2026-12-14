@@ -3,15 +3,22 @@ import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { calculateEstimatedTotal, formatPeso, getManilaTodayDateString } from '@/lib/booking-pricing';
 import { ArrowLeft, CalendarDays, Camera, MapPin, Tag, User, } from 'lucide-react';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useState } from 'react';
 
 type ListingOwner = {
     id: number;
     name: string;
+};
+
+type AcceptedBooking = {
+    start_date: string;
+    end_date: string;
 };
 
 type RentalListing = {
@@ -29,6 +36,7 @@ type RentalListing = {
 
 type Props = {
     listing: RentalListing;
+    acceptedBookings: AcceptedBooking[];
     today?: string;
 };
 
@@ -37,9 +45,74 @@ type BookingFormData = {
     end_date: string;
 };
 
-export default function BookingCreate({ listing, today }: Props) {
+function parseDateString(dateString: string): Date {
+    const [year, month, day] = dateString.split('-').map(Number);
+
+    return new Date(year, month - 1, day);
+}
+
+function formatDateString(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
+}
+
+function formatDisplayDate(dateString: string): string {
+    return new Intl.DateTimeFormat('en-PH', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+    }).format(parseDateString(dateString));
+}
+
+export default function BookingCreate({ listing, acceptedBookings, today }: Props) {
     const minDate = today ?? getManilaTodayDateString();
     const { data, setData, post, processing, errors } = useForm<BookingFormData>({ start_date: '', end_date: '', });
+    const [startCalendarOpen, setStartCalendarOpen] = useState(false);
+    const [endCalendarOpen, setEndCalendarOpen] = useState(false);
+
+    const isStartDateDisabled = (date: Date) => {
+        const dateString = formatDateString(date);
+
+        return (
+            dateString <= minDate || acceptedBookings.some((booking) => dateString >= booking.start_date && dateString <= booking.end_date,)
+        );
+    };
+
+    const isEndDateDisabled = (date: Date) => {
+        const dateString = formatDateString(date);
+
+        if (dateString <= minDate) return true;
+        if (!data.start_date) return true;
+        if (dateString < data.start_date) return true;
+
+        return acceptedBookings.some(
+            (booking) => booking.start_date <= dateString && booking.end_date >= data.start_date,
+        );
+    };
+
+    function handleStartDateSelect(date: Date | undefined) {
+        const nextStartDate = date ? formatDateString(date) : '';
+
+        setData({
+            ...data,
+            start_date: nextStartDate,
+            end_date:
+                data.end_date &&
+                    nextStartDate &&
+                    data.end_date >= nextStartDate &&
+                    !acceptedBookings.some((booking) => booking.start_date <= data.end_date && booking.end_date >= nextStartDate,) ? data.end_date : '',
+        });
+
+        setStartCalendarOpen(false);
+    }
+
+    function handleEndDateSelect(date: Date | undefined) {
+        setData('end_date', date ? formatDateString(date) : '');
+        setEndCalendarOpen(false);
+    }
     const isAvailable = listing.status === 'available';
     const isPastStartDate = Boolean(data.start_date) && data.start_date < minDate;
     const isEndBeforeStart = Boolean(data.start_date) && Boolean(data.end_date) && data.end_date < data.start_date;
@@ -186,15 +259,26 @@ export default function BookingCreate({ listing, today }: Props) {
                                             <Label htmlFor="start_date">
                                                 Start Date
                                             </Label>
-                                            <Input
-                                                id="start_date"
-                                                name="start_date"
-                                                type="date"
-                                                min={minDate}
-                                                value={data.start_date}
-                                                onChange={(e) => setData('start_date', e.target.value,)}
-                                                required
-                                            />
+                                            <Popover open={startCalendarOpen} onOpenChange={setStartCalendarOpen}>
+                                                <PopoverTrigger asChild>
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        className="w-full justify-start text-left font-normal">
+                                                        <CalendarDays className="mr-2 size-4" />
+                                                        {data.start_date ? formatDisplayDate(data.start_date) : 'Select start date'}
+                                                    </Button>
+                                                </PopoverTrigger>
+
+                                                <PopoverContent align="start" className="w-auto p-0">
+                                                    <Calendar
+                                                        selected={data.start_date ? parseDateString(data.start_date) : undefined}
+                                                        onSelect={handleStartDateSelect}
+                                                        disabled={isStartDateDisabled}
+                                                        defaultMonth={parseDateString(minDate)}
+                                                    />
+                                                </PopoverContent>
+                                            </Popover>
                                             <InputError
                                                 message={errors.start_date}
                                             />
@@ -210,15 +294,27 @@ export default function BookingCreate({ listing, today }: Props) {
                                             <Label htmlFor="end_date">
                                                 End Date
                                             </Label>
-                                            <Input
-                                                id="end_date"
-                                                name="end_date"
-                                                type="date"
-                                                min={data.start_date || minDate}
-                                                value={data.end_date}
-                                                onChange={(e) => setData('end_date', e.target.value,)}
-                                                required
-                                            />
+                                            <Popover open={endCalendarOpen} onOpenChange={setEndCalendarOpen}>
+                                                <PopoverTrigger asChild>
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        className="w-full justify-start text-left font-normal"
+                                                        disabled={!data.start_date}>
+                                                        <CalendarDays className="mr-2 size-4" />
+                                                        {data.end_date ? formatDisplayDate(data.end_date) : 'Select end date'}
+                                                    </Button>
+                                                </PopoverTrigger>
+
+                                                <PopoverContent align="start" className="w-auto p-0">
+                                                    <Calendar
+                                                        selected={data.end_date ? parseDateString(data.end_date) : undefined}
+                                                        onSelect={handleEndDateSelect}
+                                                        disabled={isEndDateDisabled}
+                                                        defaultMonth={data.start_date ? parseDateString(data.start_date) : parseDateString(minDate)}
+                                                    />
+                                                </PopoverContent>
+                                            </Popover>
                                             <InputError
                                                 message={errors.end_date}
                                             />
