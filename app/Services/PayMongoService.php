@@ -84,7 +84,7 @@ class PayMongoService
         } catch (ConnectionException $exception) {
             Log::warning('PayMongo checkout request connection failed', [
                 'booking_id' => $booking->id,
-                'error' => $exception->getMessage(),
+                'error_type' => $exception::class,
             ]);
 
             throw new RuntimeException('Unable to reach the payment provider right now. Please try again shortly.');
@@ -132,7 +132,7 @@ class PayMongoService
         $parts = [];
         foreach (explode(',', $signatureHeader) as $segment) {
             $pair = explode('=', trim($segment), 2);
-            if (count($pair) !== 2 || $pair[0] === '') {
+            if (count($pair) !== 2 || $pair[0] === '' || array_key_exists($pair[0], $parts)) {
                 return null;
             }
             $parts[$pair[0]] = $pair[1];
@@ -147,11 +147,13 @@ class PayMongoService
         }
 
         $toleranceSeconds = (int) config('services.paymongo.webhook_tolerance_seconds', 300);
-        if ($toleranceSeconds > 0) {
-            $nowTimestamp = CarbonImmutable::now()->timestamp;
-            if (abs($nowTimestamp - (int) $timestamp) > $toleranceSeconds) {
-                return null;
-            }
+        if ($toleranceSeconds <= 0) {
+            return null;
+        }
+
+        $nowTimestamp = CarbonImmutable::now()->timestamp;
+        if (abs($nowTimestamp - (int) $timestamp) > $toleranceSeconds) {
+            return null;
         }
 
         $expectedSignature = hash_hmac('sha256', "{$timestamp}.{$rawPayload}", $webhookSecret);
@@ -167,7 +169,8 @@ class PayMongoService
             return null;
         }
 
-        $livemode = data_get($decoded, 'data.attributes.livemode');
+        $livemode = data_get($decoded, 'data.attributes.livemode')
+            ?? data_get($decoded, 'data.livemode');
         if (! is_bool($livemode)) {
             return null;
         }

@@ -18,51 +18,103 @@ class PayMongoWebhookController extends Controller
 {
     public function handle(Request $request, PayMongoService $payMongo): JsonResponse
     {
-        $payload = $payMongo->verifyAndParseWebhook(
-            $request->getContent(),
-            $request->header('Paymongo-Signature')
-        );
+        $rawPayload = $request->getContent();
+        $payload = $payMongo->verifyAndParseWebhook($rawPayload, $request->header('Paymongo-Signature'));
 
         if ($payload === null) {
             return response()->json(['message' => 'Invalid webhook signature.'], 401);
         }
 
-        $eventId = data_get($payload, 'data.id');
-        $eventType = data_get($payload, 'data.attributes.type');
-        $livemode = (bool) data_get($payload, 'data.attributes.livemode', false);
+        $event = data_get($payload, 'data');
+        $eventId = is_array($event) && is_string($event['id'] ?? null) && $event['id'] !== ''
+            ? $event['id']
+            : 'evt_payload_'.hash('sha256', $rawPayload);
+        $eventType = data_get($payload, 'data.attributes.type')
+            ?? data_get($payload, 'data.type');
+        $livemode = data_get($payload, 'data.attributes.livemode')
+            ?? data_get($payload, 'data.livemode');
 
-        if (! is_string($eventId) || $eventId === '' || ! is_string($eventType) || $eventType === '') {
+        if (! is_string($eventType) || $eventType === '' || ! is_bool($livemode)) {
             return response()->json(['message' => 'Malformed webhook payload.'], 400);
         }
 
-        try {
-            $webhookEvent = WebhookEvent::create([
-                'provider' => Payment::PROVIDER_PAYMONGO,
-                'provider_event_id' => $eventId,
-                'event_type' => $eventType,
-                'livemode' => $livemode,
-                'status' => WebhookEvent::STATUS_PROCESSING,
-            ]);
-        } catch (UniqueConstraintViolationException) {
-            return response()->json(['status' => 'already_processed'], 200);
-        }
+        $resource = data_get($payload, 'data.attributes.data')
+            ?? data_get($payload, 'data.data');
+        $normalizedPayload = [
+            'data' => [
+                'id' => $eventId,
+                'attributes' => [
+                    'type' => $eventType,
+                    'livemode' => $livemode,
+                    'data' => $resource,
+                ],
+            ],
+        ];
 
         try {
-            return match ($eventType) {
-                'checkout_session.payment.paid' => $this->handleCheckoutSessionPaid($payload, $webhookEvent, $payMongo),
-                'payment.failed', 'checkout_session.payment.failed' => $this->handlePaymentFailed($payload, $webhookEvent),
-                default => $this->markIgnored($webhookEvent, ['reason' => 'unsupported_event_type'], 200),
-            };
+            return DB::transaction(function () use ($eventId, $eventType, $livemode, $normalizedPayload, $payMongo): JsonResponse {
+                $webhookEvent = WebhookEvent::query()
+                    ->where('provider', Payment::PROVIDER_PAYMONGO)
+                    ->where('provider_event_id', $eventId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($webhookEvent !== null && in_array($webhookEvent->status, [
+                    WebhookEvent::STATUS_PROCESSED,
+                    WebhookEvent::STATUS_IGNORED,
+                ], true)) {
+                    return response()->json(['status' => 'already_processed'], 200);
+                }
+
+                if ($webhookEvent === null) {
+                    $webhookEvent = WebhookEvent::create([
+                        'provider' => Payment::PROVIDER_PAYMONGO,
+                        'provider_event_id' => $eventId,
+                        'event_type' => $eventType,
+                        'livemode' => $livemode,
+                        'status' => WebhookEvent::STATUS_PROCESSING,
+                    ]);
+                } else {
+                    $webhookEvent->update([
+                        'event_type' => $eventType,
+                        'livemode' => $livemode,
+                        'status' => WebhookEvent::STATUS_PROCESSING,
+                        'processed_at' => null,
+                    ]);
+                }
+
+                return match ($eventType) {
+                    'checkout_session.payment.paid' => $this->handleCheckoutSessionPaid($normalizedPayload, $webhookEvent, $payMongo),
+                    'payment.failed', 'checkout_session.payment.failed' => $this->handlePaymentFailed($normalizedPayload, $webhookEvent),
+                    default => $this->markIgnored($webhookEvent, ['reason' => 'unsupported_event_type'], 200),
+                };
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            $alreadyProcessed = WebhookEvent::query()
+                ->where('provider', Payment::PROVIDER_PAYMONGO)
+                ->where('provider_event_id', $eventId)
+                ->whereIn('status', [
+                    WebhookEvent::STATUS_PROCESSED,
+                    WebhookEvent::STATUS_IGNORED,
+                ])
+                ->exists();
+
+            if ($alreadyProcessed) {
+                return response()->json(['status' => 'already_processed'], 200);
+            }
+
+            Log::error('PayMongo webhook processing error', [
+                'event_id' => $eventId,
+                'event_type' => $eventType,
+                'error_type' => $exception::class,
+            ]);
+
+            return response()->json(['message' => 'Webhook processing failed.'], 500);
         } catch (Throwable $exception) {
             Log::error('PayMongo webhook processing error', [
                 'event_id' => $eventId,
                 'event_type' => $eventType,
-                'error' => $exception->getMessage(),
-            ]);
-
-            $webhookEvent->update([
-                'status' => WebhookEvent::STATUS_FAILED,
-                'metadata' => ['reason' => 'processing_exception'],
+                'error_type' => $exception::class,
             ]);
 
             return response()->json(['message' => 'Webhook processing failed.'], 500);
@@ -81,7 +133,7 @@ class PayMongoWebhookController extends Controller
         $checkoutSessionId = is_array($session) ? ($session['id'] ?? null) : null;
 
         if (! is_string($checkoutSessionId) || $checkoutSessionId === '') {
-            return $this->markIgnored($webhookEvent, ['reason' => 'missing_checkout_session_id'], 422);
+            return $this->markIgnored($webhookEvent, ['reason' => 'missing_checkout_session_id'], 200);
         }
 
         $now = CarbonImmutable::now(config('app.timezone'));
@@ -110,16 +162,17 @@ class PayMongoWebhookController extends Controller
                 ];
             }
 
-            if (! $booking->isAccepted()) {
+            $expectedCentavos = $payMongo->toCentavos((string) $booking->total_price);
+            $paymentCentavos = $payMongo->toCentavos((string) $payment->amount);
+            $expectedCurrency = Payment::CURRENCY_PHP;
+            if ($paymentCentavos !== $expectedCentavos || strtoupper($payment->currency) !== $expectedCurrency) {
                 return [
-                    'result' => 'booking_not_payable',
+                    'result' => 'validation_failed',
                     'booking_id' => $booking->id,
-                    'booking_status' => $booking->status,
+                    'checkout_session_id' => $checkoutSessionId,
                 ];
             }
 
-            $expectedCentavos = $payMongo->toCentavos((string) $payment->amount);
-            $expectedCurrency = strtoupper($payment->currency);
             $paymentsList = data_get($session, 'attributes.payments', []);
 
             $matchedProviderPaymentId = null;
@@ -133,13 +186,16 @@ class PayMongoWebhookController extends Controller
                     $providerPaymentId = $item['id'] ?? null;
                     $itemStatus = data_get($item, 'attributes.status');
                     $itemAmount = data_get($item, 'attributes.amount');
+                    $itemNetAmount = data_get($item, 'attributes.net_amount');
                     $itemCurrency = strtoupper((string) data_get($item, 'attributes.currency', ''));
+                    $amountMatches = $itemAmount === $expectedCentavos
+                        || $itemNetAmount === $expectedCentavos;
 
                     if (
                         is_string($providerPaymentId)
                         && $providerPaymentId !== ''
                         && $itemStatus === 'paid'
-                        && $itemAmount === $expectedCentavos
+                        && $amountMatches
                         && $itemCurrency === $expectedCurrency
                     ) {
                         $matchedProviderPaymentId = $providerPaymentId;
@@ -156,15 +212,20 @@ class PayMongoWebhookController extends Controller
                 ];
             }
 
+            $latePayment = ! $booking->isAccepted()
+                || $booking->payment_deadline_at === null
+                || $booking->payment_deadline_at->lessThanOrEqualTo($now);
+
             $payment->update([
                 'status' => Payment::STATUS_PAID,
                 'provider_payment_id' => $matchedProviderPaymentId,
-                'paid_at' => $now,
+                'paid_at' => $latePayment ? null : $now,
                 'error_message' => null,
             ]);
 
             $booking->update([
                 'payment_status' => Booking::PAYMENT_STATUS_PAID,
+                ...($latePayment && $booking->isAccepted() ? ['status' => Booking::STATUS_EXPIRED] : []),
             ]);
 
             $webhookEvent->update([
@@ -175,14 +236,16 @@ class PayMongoWebhookController extends Controller
                     'payment_id' => $payment->id,
                     'checkout_session_id' => $checkoutSessionId,
                     'provider_payment_id' => $matchedProviderPaymentId,
+                    'manual_resolution_required' => $latePayment,
                 ],
             ]);
 
-            return ['result' => 'paid'];
+            return ['result' => $latePayment ? 'late_paid' : 'paid'];
         });
 
         return match ($outcome['result']) {
             'paid' => response()->json(['status' => 'processed'], 200),
+            'late_paid' => response()->json(['status' => 'processed_manual_review'], 200),
             'already_paid' => $this->markProcessed($webhookEvent, [
                 'note' => 'already_paid',
                 'booking_id' => $outcome['booking_id'],
@@ -201,7 +264,7 @@ class PayMongoWebhookController extends Controller
                 'reason' => 'payment_validation_failed',
                 'booking_id' => $outcome['booking_id'],
                 'checkout_session_id' => $outcome['checkout_session_id'],
-            ], 422),
+            ], 200),
             default => response()->json(['status' => 'ignored'], 200),
         };
     }
@@ -230,10 +293,7 @@ class PayMongoWebhookController extends Controller
             return $this->markIgnored($webhookEvent, ['reason' => 'unlinked_failure_event'], 200);
         }
 
-        $failureMessage = data_get($resource, 'attributes.failure_message')
-            ?? data_get($resource, 'attributes.failure_code')
-            ?? 'Payment failed.';
-        $sanitizedMessage = is_string($failureMessage) ? substr($failureMessage, 0, 255) : 'Payment failed.';
+        $sanitizedMessage = 'Payment failed at the provider.';
 
         $now = CarbonImmutable::now(config('app.timezone'));
 
