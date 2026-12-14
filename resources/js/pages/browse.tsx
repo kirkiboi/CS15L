@@ -1,12 +1,7 @@
-import { Head, Link, usePage, router } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { login } from '@/routes';
-import { Sheet, SheetTrigger, SheetContent } from '@/components/ui/sheet';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Search, MapPin, Camera, Heart, CalendarDays, MessageCircle, Package, ClipboardList, UserRound, Settings, LogOut, } from 'lucide-react';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, } from '@/components/ui/alert-dialog';
+import { Search, MapPin, Camera } from 'lucide-react';
 type ListingImage = {
     id: number;
     image_path: string;
@@ -77,46 +72,7 @@ function ListingCard({ listing }: { listing: Listing }) {
         </div>
     );
 }
-function SidebarItem({
-    icon,
-    label,
-    href,
-    className,
-    onClick,
-}: {
-    icon: React.ReactNode;
-    label: string;
-    href?: string;
-    className?: string;
-    onClick?: () => void;
-}) {
-    const classes = `flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground ${className ?? ''}`;
-    const content = (
-        <>
-            <span className="size-5 [&>svg]:size-5">{icon}</span>
-            {label}
-        </>
-    );
-
-    if (href) {
-        return (
-            <Link href={href} className={classes}>
-                {content}
-            </Link>
-        );
-    }
-
-    return (
-        <button type="button" onClick={onClick} className={classes}>
-            {content}
-        </button>
-    );
-}
-
-
 export default function Browse({ listings }: Props) {
-    const { auth } = usePage<{ auth: { user: { name: string; email: string } | null }; }>().props;
-    const initials = auth.user?.name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() ?? '';
     const [search, setSearch] = useState('');
     const [location, setLocation] = useState('');
     const filtered = listings.filter((listing) => {
@@ -138,165 +94,6 @@ export default function Browse({ listings }: Props) {
     return (
         <>
             <Head />
-            <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur">
-                <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-                    <span className="text-xl font-bold tracking-tight text-foreground">
-                        LetMeSee
-                    </span>
-
-                    <nav className="flex items-center gap-3">
-                        {auth.user ? (
-                            <Sheet>
-                                <SheetTrigger asChild>
-                                    <button
-                                        type="button"
-                                        className="flex items-center gap-3 rounded-full opacity-80 transition-opacity hover:cursor-pointer">
-                                        <Avatar className="size-9">
-                                            <AvatarFallback className="bg-primary font-semibold text-primary-foreground">
-                                                {initials}
-                                            </AvatarFallback>
-                                        </Avatar>
-
-                                        <span className="text-sm font-medium text-foreground">
-                                            {auth.user.name}
-                                        </span>
-                                    </button>
-                                </SheetTrigger>
-
-                                <SheetContent
-                                    side="right"
-                                    className="flex flex-col">
-                                    <div className="flex items-center gap-3 border-b px-6 pt-8 pb-6">
-                                        <Avatar className="size-12">
-                                            <AvatarFallback className="bg-primary font-semibold text-primary-foreground">
-                                                {initials}
-                                            </AvatarFallback>
-                                        </Avatar>
-
-                                        <div className="min-w-0">
-                                            <p className="font-semibold text-foreground">
-                                                {auth.user.name}
-                                            </p>
-                                            <p className="truncate text-sm text-muted-foreground">
-                                                {auth.user.email}
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    <div className="flex-1 space-y-6 overflow-y-auto px-4 py-6">
-                                        <div className="space-y-2">
-                                            <p className="px-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                                                Discover
-                                            </p>
-                                            <SidebarItem
-                                                href="/"
-                                                icon={<Camera />}
-                                                label="Browse Cameras"
-                                            />
-                                            <SidebarItem
-                                                href="/favorites"
-                                                icon={<Heart />}
-                                                label="Favorites"
-                                            />
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <p className="px-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                                                Renting
-                                            </p>
-                                            <SidebarItem
-                                                href="/my-bookings"
-                                                icon={<CalendarDays />}
-                                                label="My Bookings"
-                                            />
-                                            <SidebarItem
-                                                href="/messages"
-                                                icon={<MessageCircle />}
-                                                label="Messages"
-                                            />
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <p className="px-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                                                My Equipment
-                                            </p>
-                                            <SidebarItem
-                                                href="/my-listings"
-                                                icon={<Package />}
-                                                label="My Listings"
-                                            />
-                                            <SidebarItem
-                                                href="/incoming-bookings"
-                                                icon={<ClipboardList />}
-                                                label="Rental Requests"
-                                            />
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <p className="px-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                                                Account
-                                            </p>
-                                            <SidebarItem
-                                                icon={<UserRound />}
-                                                label="My Profile"
-                                            />
-                                            <SidebarItem
-                                                icon={<Settings />}
-                                                label="Settings"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="border-t px-4 py-4">
-                                        <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                                <button
-                                                    type="button"
-                                                    className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10">
-                                                    <span className="size-5 [&>svg]:size-5">
-                                                        <LogOut />
-                                                    </span>
-                                                    Log out
-                                                </button>
-                                            </AlertDialogTrigger>
-
-                                            <AlertDialogContent>
-                                                <AlertDialogHeader>
-                                                    <AlertDialogTitle>
-                                                        Confirm logout
-                                                    </AlertDialogTitle>
-                                                    <AlertDialogDescription>
-                                                        Are you sure you want to log out of your account?
-                                                    </AlertDialogDescription>
-                                                </AlertDialogHeader>
-
-                                                <AlertDialogFooter>
-                                                    <AlertDialogCancel>
-                                                        Cancel
-                                                    </AlertDialogCancel>
-                                                    <AlertDialogAction
-                                                        className="bg-destructive text-white hover:bg-destructive/90"
-                                                        onClick={() => router.post('/logout',)}>
-                                                        Confirm Log Out
-                                                    </AlertDialogAction>
-                                                </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
-                                    </div>
-                                </SheetContent>
-                            </Sheet>
-                        ) : (
-                            <Link href={login().url}>
-                                <Button
-                                    className="hover:cursor-pointer"
-                                    size="sm">
-                                    Log In
-                                </Button>
-                            </Link>
-                        )}
-                    </nav>
-                </div>
-            </header >
 
             <main className="mx-auto max-w-6xl space-y-10 px-4 py-10">
                 <section className="space-y-3 text-center">

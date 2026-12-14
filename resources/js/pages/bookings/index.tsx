@@ -135,15 +135,6 @@ export default function BookingsIndex({ bookings }: Props) {
     return (
         <>
             <Head title="My Bookings" />
-            <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur">
-                <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-                    <Link
-                        href="/"
-                        className="text-xl font-bold tracking-tight text-foreground">
-                        LetMeSee
-                    </Link>
-                </div>
-            </header>
 
             <main className="mx-auto max-w-6xl px-4 py-8">
                 <div className="space-y-8">
