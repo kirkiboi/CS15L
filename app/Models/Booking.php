@@ -16,6 +16,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $daily_rate
  * @property string $total_price
  * @property string $status
+ * @property string $payment_status
+ * @property \Carbon\CarbonImmutable|null $payment_deadline_at
+ * @property \Carbon\CarbonImmutable|null $renter_handover_confirmed_at
+ * @property \Carbon\CarbonImmutable|null $owner_handover_confirmed_at
+ * @property \Carbon\CarbonImmutable|null $returned_at
  * @property \Carbon\CarbonImmutable|null $created_at
  * @property \Carbon\CarbonImmutable|null $updated_at
  */
@@ -28,6 +33,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'daily_rate',
     'total_price',
     'status',
+    'payment_status',
+    'payment_deadline_at',
+    'renter_handover_confirmed_at',
+    'owner_handover_confirmed_at',
+    'returned_at',
 ])]
 class Booking extends Model
 {
@@ -39,6 +49,12 @@ class Booking extends Model
 
     public const STATUS_CANCELLED = 'cancelled';
 
+    public const STATUS_EXPIRED = 'expired';
+
+    public const STATUS_ONGOING = 'ongoing';
+
+    public const STATUS_COMPLETED = 'completed';
+
     /**
      * @var list<string>
      */
@@ -47,6 +63,39 @@ class Booking extends Model
         self::STATUS_ACCEPTED,
         self::STATUS_DECLINED,
         self::STATUS_CANCELLED,
+        self::STATUS_EXPIRED,
+        self::STATUS_ONGOING,
+        self::STATUS_COMPLETED,
+    ];
+
+    public const PAYMENT_STATUS_UNPAID = 'unpaid';
+
+    public const PAYMENT_STATUS_PENDING = 'pending';
+
+    public const PAYMENT_STATUS_PAID = 'paid';
+
+    public const PAYMENT_STATUS_HELD = 'held';
+
+    public const PAYMENT_STATUS_RELEASE_PENDING = 'release_pending';
+
+    public const PAYMENT_STATUS_RELEASED = 'released';
+
+    public const PAYMENT_STATUS_FAILED = 'failed';
+
+    public const PAYMENT_STATUS_REFUNDED = 'refunded';
+
+    /**
+     * @var list<string>
+     */
+    public const PAYMENT_STATUSES = [
+        self::PAYMENT_STATUS_UNPAID,
+        self::PAYMENT_STATUS_PENDING,
+        self::PAYMENT_STATUS_PAID,
+        self::PAYMENT_STATUS_HELD,
+        self::PAYMENT_STATUS_RELEASE_PENDING,
+        self::PAYMENT_STATUS_RELEASED,
+        self::PAYMENT_STATUS_FAILED,
+        self::PAYMENT_STATUS_REFUNDED,
     ];
 
     /**
@@ -56,6 +105,7 @@ class Booking extends Model
      */
     protected $attributes = [
         'status' => self::STATUS_PENDING,
+        'payment_status' => self::PAYMENT_STATUS_UNPAID,
     ];
 
     /**
@@ -70,6 +120,10 @@ class Booking extends Model
             'end_date' => 'date',
             'daily_rate' => 'decimal:2',
             'total_price' => 'decimal:2',
+            'payment_deadline_at' => 'datetime',
+            'renter_handover_confirmed_at' => 'datetime',
+            'owner_handover_confirmed_at' => 'datetime',
+            'returned_at' => 'datetime',
         ];
     }
 
@@ -106,5 +160,20 @@ class Booking extends Model
     public function isCancelled(): bool
     {
         return $this->status === self::STATUS_CANCELLED;
+    }
+
+    public function isExpired(): bool
+    {
+        return $this->status === self::STATUS_EXPIRED;
+    }
+
+    public function isOngoing(): bool
+    {
+        return $this->status === self::STATUS_ONGOING;
+    }
+
+    public function isCompleted(): bool
+    {
+        return $this->status === self::STATUS_COMPLETED;
     }
 }
