@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Booking;
+use App\Models\Conversation;
 use App\Models\Listing;
 use App\Models\ListingImage;
 use App\Models\User;
@@ -32,6 +33,25 @@ class RentalRequestPageTest extends TestCase
         ], $overrides));
     }
 
+    private function establishTwoWayConversation(Listing $listing, User $renter): void
+    {
+        $conversation = Conversation::create([
+            'listing_id' => $listing->id,
+            'owner_id' => $listing->user_id,
+            'renter_id' => $renter->id,
+        ]);
+
+        $conversation->messages()->create([
+            'sender_id' => $renter->id,
+            'body' => 'Hi, is this available?',
+        ]);
+
+        $conversation->messages()->create([
+            'sender_id' => $listing->user_id,
+            'body' => 'Yes, it is!',
+        ]);
+    }
+
     public function test_authenticated_verified_renter_can_access_rental_request_page_for_available_listing(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-07 14:00:00', 'Asia/Manila'));
@@ -39,6 +59,7 @@ class RentalRequestPageTest extends TestCase
         $owner = User::factory()->create(['name' => 'Maria Owner']);
         $renter = User::factory()->create();
         $listing = $this->createListing($owner);
+        $this->establishTwoWayConversation($listing, $renter);
         ListingImage::create([
             'listing_id' => $listing->id,
             'image_path' => 'listings/sony-a7iv.jpg',
@@ -131,6 +152,7 @@ class RentalRequestPageTest extends TestCase
         $owner = User::factory()->create();
         $renter = User::factory()->create();
         $listing = $this->createListing($owner, ['price_per_day' => 1750.50]);
+        $this->establishTwoWayConversation($listing, $renter);
 
         $response = $this->actingAs($renter)
             ->from(route('listings.bookings.create', $listing))
@@ -167,6 +189,7 @@ class RentalRequestPageTest extends TestCase
         $owner = User::factory()->create();
         $renter = User::factory()->create();
         $listing = $this->createListing($owner);
+        $this->establishTwoWayConversation($listing, $renter);
 
         $pageResponse = $this->actingAs($renter)->get(route('listings.bookings.create', $listing));
         $pageResponse->assertOk();

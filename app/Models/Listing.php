@@ -72,4 +72,14 @@ class Listing extends Model
     {
         return $this->hasMany(Booking::class);
     }
+
+    public function hasTwoWayConversationWith(User $renter): bool
+    {
+        $conversation = $this->conversations()
+            ->where('owner_id', $this->user_id)
+            ->where('renter_id', $renter->id)
+            ->first();
+
+        return $conversation !== null && $conversation->isTwoWay();
+    }
 }
