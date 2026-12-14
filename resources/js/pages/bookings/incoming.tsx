@@ -35,6 +35,7 @@ type IncomingBookingItem = {
     payment_deadline_at?: string | null;
     renter_handover_confirmed_at?: string | null;
     owner_handover_confirmed_at?: string | null;
+    returned_at?: string | null;
     created_at?: string | null;
     renter: BookingRenter | null;
     listing: IncomingBookingListing | null;
@@ -65,6 +66,10 @@ const STATUS_STYLES: Record<string, { label: string; className: string }> = {
     expired: {
         label: 'Expired',
         className: 'border-border bg-muted text-muted-foreground',
+    },
+    completed: {
+        label: 'Completed',
+        className: 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-300',
     },
 };
 
@@ -148,10 +153,10 @@ function getStatusDisplay(status: BookingStatus): {
 export default function IncomingBookings({ bookings, today }: Props) {
     const todayManila = today ?? getManilaTodayDateString();
     const { errors: pageErrors } = usePage<{ errors?: { booking?: string }; }>().props;
-    const [processingBooking, setProcessingBooking] = useState<{ id: number; action: 'accept' | 'decline' | 'owner-cancel' | 'owner-handover'; } | null>(null);
+    const [processingBooking, setProcessingBooking] = useState<{ id: number; action: 'accept' | 'decline' | 'owner-cancel' | 'owner-handover' | 'owner-return'; } | null>(null);
     const [actionError, setActionError] = useState<{ bookingId: number; message: string; } | null>(null);
 
-    function handleAction(bookingId: number, action: 'accept' | 'decline' | 'owner-cancel' | 'owner-handover') {
+    function handleAction(bookingId: number, action: 'accept' | 'decline' | 'owner-cancel' | 'owner-handover' | 'owner-return') {
         if (processingBooking !== null) {
             return;
         }
@@ -262,6 +267,11 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                         booking.status === 'accepted' &&
                                         isConfirmedPaid &&
                                         !ownerHasConfirmed;
+                                    const canConfirmReturn =
+                                        booking.status === 'ongoing' &&
+                                        renterHasConfirmed &&
+                                        ownerHasConfirmed &&
+                                        !booking.returned_at;
                                     const isDeadlinePassed = Boolean(
                                         booking.payment_deadline_at &&
                                             new Date(
@@ -276,6 +286,7 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                     const isDeclining = processingBooking?.id === booking.id && processingBooking.action === 'decline';
                                     const isOwnerCancelling = processingBooking?.id === booking.id && processingBooking.action === 'owner-cancel';
                                     const isOwnerConfirmingHandover = processingBooking?.id === booking.id && processingBooking.action === 'owner-handover';
+                                    const isOwnerConfirmingReturn = processingBooking?.id === booking.id && processingBooking.action === 'owner-return';
                                     const isAnyProcessing = processingBooking !== null;
                                     const cardError = actionError?.bookingId === booking.id ? actionError.message : null;
 
@@ -439,6 +450,19 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                         </div>
                                                     )}
 
+                                                    {(booking.status === 'ongoing' || booking.status === 'completed') && (
+                                                        <div className="space-y-1 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs">
+                                                            <p className="font-semibold text-foreground">
+                                                                Equipment return
+                                                            </p>
+                                                            <p className="text-muted-foreground">
+                                                                {booking.returned_at
+                                                                    ? `Returned on ${formatDeadline(booking.returned_at) ?? 'time unavailable'} (PHT)`
+                                                                    : 'Not returned yet'}
+                                                            </p>
+                                                        </div>
+                                                    )}
+
                                                     {booking.status === 'expired' && (
                                                         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                                                             <AlertCircle className="size-3.5 shrink-0" />
@@ -480,6 +504,30 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                             </>
                                                         ) : (
                                                             <span>Confirm Equipment Handover</span>
+                                                        )}
+                                                    </Button>
+                                                )}
+
+                                                {canConfirmReturn && (
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        disabled={isAnyProcessing}
+                                                        onClick={() =>
+                                                            handleAction(
+                                                                booking.id,
+                                                                'owner-return',
+                                                            )
+                                                        }
+                                                        className="gap-1.5"
+                                                    >
+                                                        {isOwnerConfirmingReturn ? (
+                                                            <>
+                                                                <Spinner className="size-3.5" />
+                                                                <span>Confirming…</span>
+                                                            </>
+                                                        ) : (
+                                                            <span>Confirm Equipment Return</span>
                                                         )}
                                                     </Button>
                                                 )}

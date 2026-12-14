@@ -111,6 +111,7 @@ class BookingController extends Controller
                     'payment_deadline_at' => $booking->payment_deadline_at?->toISOString(),
                     'renter_handover_confirmed_at' => $booking->renter_handover_confirmed_at?->toISOString(),
                     'owner_handover_confirmed_at' => $booking->owner_handover_confirmed_at?->toISOString(),
+                    'returned_at' => $booking->returned_at?->toISOString(),
                     'created_at' => $booking->created_at?->toISOString(),
                     'owner' => $booking->owner ? [
                         'id' => $booking->owner->id,
@@ -163,6 +164,7 @@ class BookingController extends Controller
                     'payment_deadline_at' => $booking->payment_deadline_at?->toISOString(),
                     'renter_handover_confirmed_at' => $booking->renter_handover_confirmed_at?->toISOString(),
                     'owner_handover_confirmed_at' => $booking->owner_handover_confirmed_at?->toISOString(),
+                    'returned_at' => $booking->returned_at?->toISOString(),
                     'created_at' => $booking->created_at?->toISOString(),
                     'renter' => $booking->renter ? [
                         'id' => $booking->renter->id,
@@ -521,6 +523,65 @@ class BookingController extends Controller
     public function ownerHandover(Request $request, Booking $booking): RedirectResponse
     {
         return $this->confirmHandover($request, $booking, 'owner');
+    }
+
+    public function ownerReturn(Request $request, Booking $booking): RedirectResponse
+    {
+        $user = $request->user();
+
+        $result = DB::transaction(function () use ($booking, $user): string {
+            $lockedBooking = Booking::query()
+                ->whereKey($booking->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless(
+                $lockedBooking->owner_id === $user->id,
+                403,
+                'You are not authorized to confirm equipment return for this booking.'
+            );
+
+            if ($lockedBooking->returned_at !== null || $lockedBooking->isCompleted()) {
+                return 'already_returned';
+            }
+
+            if (! $lockedBooking->isOngoing()) {
+                return 'not_ongoing';
+            }
+
+            if (
+                $lockedBooking->renter_handover_confirmed_at === null
+                || $lockedBooking->owner_handover_confirmed_at === null
+            ) {
+                return 'handover_required';
+            }
+
+            $lockedBooking->update([
+                'returned_at' => CarbonImmutable::now(config('app.timezone')),
+                'status' => Booking::STATUS_COMPLETED,
+            ]);
+
+            return 'completed';
+        });
+
+        if ($result === 'already_returned') {
+            return $this->bookingErrorResponse('bookings.incoming', 'Equipment return has already been confirmed.');
+        }
+
+        if ($result === 'not_ongoing') {
+            return $this->bookingErrorResponse('bookings.incoming', 'Equipment return can only be confirmed for an ongoing booking.');
+        }
+
+        if ($result === 'handover_required') {
+            return $this->bookingErrorResponse('bookings.incoming', 'Both parties must confirm equipment handover before return can be confirmed.');
+        }
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Equipment return confirmed. The booking is now completed.',
+        ]);
+
+        return to_route('bookings.incoming');
     }
 
     private function confirmHandover(Request $request, Booking $booking, string $party): RedirectResponse

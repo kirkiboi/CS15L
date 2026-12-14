@@ -36,6 +36,7 @@ type BookingItem = {
     payment_deadline_at?: string | null;
     renter_handover_confirmed_at?: string | null;
     owner_handover_confirmed_at?: string | null;
+    returned_at?: string | null;
     created_at?: string | null;
     owner: BookingOwner | null;
     listing: BookingListing | null;
@@ -65,6 +66,10 @@ const STATUS_STYLES: Record<string, { label: string; className: string }> = {
     expired: {
         label: 'Expired',
         className: 'border-border bg-muted text-muted-foreground',
+    },
+    completed: {
+        label: 'Completed',
+        className: 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-300',
     },
 };
 
@@ -448,6 +453,21 @@ export default function BookingsIndex({ bookings }: Props) {
                                                                             ? 'You confirmed handover. Waiting for the owner.'
                                                                             : 'The owner confirmed handover. Please confirm to start the rental.'
                                                                         : 'Both parties must confirm before the rental can begin.'}
+                                                            </p>
+                                                        </div>
+                                                    )}
+
+                                                    {(booking.status === 'ongoing' || booking.status === 'completed') && (
+                                                        <div className="space-y-1 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs">
+                                                            <p className="font-semibold text-foreground">
+                                                                Equipment return
+                                                            </p>
+                                                            <p className="text-muted-foreground">
+                                                                {booking.returned_at
+                                                                    ? `Returned on ${formatDeadline(booking.returned_at) ?? 'time unavailable'} (PHT)`
+                                                                    : booking.status === 'completed'
+                                                                        ? 'Return time unavailable'
+                                                                        : 'Not returned yet'}
                                                             </p>
                                                         </div>
                                                     )}
