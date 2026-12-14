@@ -134,7 +134,7 @@ Visit the local URL printed by Laravel.
 
 ## PayMongo Payments
 
-Hosted checkout requires `PAYMONGO_SECRET_KEY` and webhook verification requires `PAYMONGO_WEBHOOK_SECRET` in the local environment. Keep these values private. Normal browsing and booking features do not require valid PayMongo credentials; checkout displays a safe error if the provider is unavailable.
+Hosted checkout requires `PAYMONGO_SECRET_KEY` and webhook verification requires `PAYMONGO_WEBHOOK_SECRET` in the local environment.
 
 Configure PayMongo to send `checkout_session.payment.paid` events to `/webhooks/paymongo`. Payment status is confirmed only by a valid, signed webhook whose checkout session, amount, currency, and paid status match the local payment. When PayMongo reports an additional checkout fee, its `net_amount` must match the booking total. If a valid payment webhook arrives after the booking deadline, its payload does not reliably establish when the payment itself completed: the payment is recorded as paid without guessing its paid timestamp, while the booking remains expired (or in its existing non-accepted state) and requires manual resolution. The webhook does not imply a refund or release of funds.
 
