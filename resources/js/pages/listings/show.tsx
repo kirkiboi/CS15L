@@ -36,12 +36,14 @@ type Props = {
     listing: Listing;
     isFavorited?: boolean;
     isOwner?: boolean;
+    canRequestRent?: boolean;
 };
 
 export default function ListingShow({
     listing,
     isFavorited = false,
     isOwner = false,
+    canRequestRent = false,
 }: Props) {
     const { auth } = usePage<{ auth: { user: { id: number; name: string } | null }; }>().props;
     const [selectedImageIndex, setSelectedImageIndex] = useState(0);
@@ -66,11 +68,11 @@ export default function ListingShow({
     const [isRequestingRent, setIsRequestingRent] = useState(false);
 
     function handleRequestToRent() {
-        if (isRequestingRent) return;
+        if (!canRequestRent || isRequestingRent) return;
 
         setIsRequestingRent(true);
         router.visit(
-            auth.user ? `/listings/${listing.id}/bookings/create` : '/login',
+            `/listings/${listing.id}/bookings/create`,
             { onFinish: () => setIsRequestingRent(false), },
         );
     }
@@ -320,47 +322,54 @@ export default function ListingShow({
                             </div>
 
                             {!isOwner && (
-                                <div className="mt-5 grid grid-cols-1 gap-2 border-t border-border pt-4 sm:grid-cols-2">
-                                    {!auth.user ? (
-                                        <Button
-                                            asChild
-                                            className="w-full gap-2 hover:cursor-pointer">
-                                            <Link href="/login">
-                                                <MessageCircle className="size-4" />
-                                                <span>Message Owner</span>
-                                            </Link>
-                                        </Button>
-                                    ) : (
-                                        <Button
-                                            type="button"
-                                            disabled={isStartingConversation}
-                                            onClick={handleStartConversation}
-                                            className="w-full gap-2 hover:cursor-pointer">
-                                            <>
-                                                <MessageCircle className="size-4" />
-                                                <span>Message Owner</span>
-                                            </>
-                                        </Button>
+                                <div className="mt-5 space-y-3 border-t border-border pt-4">
+                                    {isAvailable && !listing.archived_at && !canRequestRent && (
+                                        <p className="rounded-lg border border-border bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+                                            You must have a two-way conversation with the owner about this listing before you can submit a rental request.
+                                        </p>
                                     )}
-                                    {!isAvailable || listing.archived_at ? (
-                                        <Button
-                                            type="button"
-                                            variant="secondary"
-                                            disabled
-                                            className="w-full gap-2">
-                                            <CalendarDays className="size-4" />
-                                            <span>Unavailable for Rent</span>
-                                        </Button>
-                                    ) : (
-                                        <Button
-                                            type="button"
-                                            disabled={isRequestingRent}
-                                            onClick={handleRequestToRent}
-                                            className="w-full gap-2 hover:cursor-pointer">
-                                            <CalendarDays className="size-4" />
-                                            <span>Request to Rent</span>
-                                        </Button>
-                                    )}
+                                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                        {!auth.user ? (
+                                            <Button
+                                                asChild
+                                                className="w-full gap-2 hover:cursor-pointer">
+                                                <Link href="/login">
+                                                    <MessageCircle className="size-4" />
+                                                    <span>Message Owner</span>
+                                                </Link>
+                                            </Button>
+                                        ) : (
+                                            <Button
+                                                type="button"
+                                                disabled={isStartingConversation}
+                                                onClick={handleStartConversation}
+                                                className="w-full gap-2 hover:cursor-pointer">
+                                                <>
+                                                    <MessageCircle className="size-4" />
+                                                    <span>Message Owner</span>
+                                                </>
+                                            </Button>
+                                        )}
+                                        {!isAvailable || listing.archived_at ? (
+                                            <Button
+                                                type="button"
+                                                variant="secondary"
+                                                disabled
+                                                className="w-full gap-2">
+                                                <CalendarDays className="size-4" />
+                                                <span>Unavailable for Rent</span>
+                                            </Button>
+                                        ) : (
+                                            <Button
+                                                type="button"
+                                                disabled={!canRequestRent || isRequestingRent}
+                                                onClick={handleRequestToRent}
+                                                className={`w-full gap-2 ${canRequestRent ? 'hover:cursor-pointer' : ''}`}>
+                                                <CalendarDays className="size-4" />
+                                                <span>Request to Rent</span>
+                                            </Button>
+                                        )}
+                                    </div>
                                 </div>
                             )}
                         </div>

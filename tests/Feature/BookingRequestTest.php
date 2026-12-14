@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Booking;
+use App\Models\Conversation;
 use App\Models\Listing;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -28,6 +29,25 @@ class BookingRequestTest extends TestCase
             'price_per_day' => 1500.00,
             'status' => 'available',
         ], $overrides));
+    }
+
+    private function establishTwoWayConversation(Listing $listing, User $renter): void
+    {
+        $conversation = Conversation::create([
+            'listing_id' => $listing->id,
+            'owner_id' => $listing->user_id,
+            'renter_id' => $renter->id,
+        ]);
+
+        $conversation->messages()->create([
+            'sender_id' => $renter->id,
+            'body' => 'Hi, is this available?',
+        ]);
+
+        $conversation->messages()->create([
+            'sender_id' => $listing->user_id,
+            'body' => 'Yes, it is available!',
+        ]);
     }
 
     public function test_guest_cannot_submit_booking_request(): void
@@ -66,6 +86,7 @@ class BookingRequestTest extends TestCase
         $owner = User::factory()->create();
         $renter = User::factory()->create();
         $listing = $this->createListing($owner, ['price_per_day' => 1500.00]);
+        $this->establishTwoWayConversation($listing, $renter);
 
         $response = $this->actingAs($renter)->post(route('listings.bookings.store', $listing), [
             'start_date' => '2026-12-10',
@@ -101,6 +122,7 @@ class BookingRequestTest extends TestCase
         $owner = User::factory()->create();
         $renter = User::factory()->create();
         $listing = $this->createListing($owner, ['price_per_day' => 1250.50]);
+        $this->establishTwoWayConversation($listing, $renter);
 
         $response = $this->actingAs($renter)->post(route('listings.bookings.store', $listing), [
             'start_date' => '2026-12-07',
@@ -124,6 +146,7 @@ class BookingRequestTest extends TestCase
         $owner = User::factory()->create();
         $renter = User::factory()->create();
         $listing = $this->createListing($owner, ['price_per_day' => 19.99]);
+        $this->establishTwoWayConversation($listing, $renter);
 
         $response = $this->actingAs($renter)->post(route('listings.bookings.store', $listing), [
             'start_date' => '2026-12-10',
@@ -206,6 +229,7 @@ class BookingRequestTest extends TestCase
         $owner = User::factory()->create();
         $renter = User::factory()->create();
         $listing = $this->createListing($owner);
+        $this->establishTwoWayConversation($listing, $renter);
 
         $response = $this->actingAs($renter)
             ->from(route('listings.show', $listing))
@@ -226,6 +250,7 @@ class BookingRequestTest extends TestCase
         $owner = User::factory()->create();
         $renter = User::factory()->create();
         $listing = $this->createListing($owner);
+        $this->establishTwoWayConversation($listing, $renter);
 
         $response = $this->actingAs($renter)
             ->from(route('listings.show', $listing))
@@ -246,6 +271,7 @@ class BookingRequestTest extends TestCase
         $owner = User::factory()->create();
         $renter = User::factory()->create();
         $listing = $this->createListing($owner);
+        $this->establishTwoWayConversation($listing, $renter);
 
         $response = $this->actingAs($renter)
             ->from(route('listings.show', $listing))
@@ -267,6 +293,8 @@ class BookingRequestTest extends TestCase
         $renterOne = User::factory()->create();
         $renterTwo = User::factory()->create();
         $listing = $this->createListing($owner);
+        $this->establishTwoWayConversation($listing, $renterOne);
+        $this->establishTwoWayConversation($listing, $renterTwo);
 
         $this->actingAs($renterOne)->post(route('listings.bookings.store', $listing), [
             'start_date' => '2026-12-10',
@@ -290,6 +318,7 @@ class BookingRequestTest extends TestCase
         $renterOne = User::factory()->create();
         $renterTwo = User::factory()->create();
         $listing = $this->createListing($owner);
+        $this->establishTwoWayConversation($listing, $renterTwo);
 
         $accepted = Booking::create([
             'listing_id' => $listing->id,
@@ -335,6 +364,7 @@ class BookingRequestTest extends TestCase
         $renterOne = User::factory()->create();
         $renterTwo = User::factory()->create();
         $listing = $this->createListing($owner);
+        $this->establishTwoWayConversation($listing, $renterTwo);
 
         Booking::create([
             'listing_id' => $listing->id,
@@ -368,6 +398,7 @@ class BookingRequestTest extends TestCase
         $renterOne = User::factory()->create();
         $renterTwo = User::factory()->create();
         $listing = $this->createListing($owner);
+        $this->establishTwoWayConversation($listing, $renterTwo);
 
         foreach ([Booking::STATUS_PENDING, Booking::STATUS_DECLINED, Booking::STATUS_CANCELLED] as $status) {
             Booking::create([
@@ -400,6 +431,7 @@ class BookingRequestTest extends TestCase
 
         $listingOne = $this->createListing($owner, ['title' => 'Sony A7 IV']);
         $listingTwo = $this->createListing($owner, ['title' => 'Canon R5']);
+        $this->establishTwoWayConversation($listingTwo, $renterTwo);
 
         Booking::create([
             'listing_id' => $listingOne->id,

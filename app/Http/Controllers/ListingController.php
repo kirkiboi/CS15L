@@ -78,16 +78,19 @@ class ListingController extends Controller
         $user = $request->user();
         $isFavorited = false;
         $isOwner = false;
+        $canRequestRent = false;
 
         if ($user) {
             $isOwner = $listing->user_id === $user->id;
             $isFavorited = $user->favorites()->where('listing_id', $listing->id)->exists();
+            $canRequestRent = ! $isOwner && $listing->hasTwoWayConversationWith($user);
         }
 
         return Inertia::render('listings/show', [
             'listing' => $listing,
             'isFavorited' => $isFavorited,
             'isOwner' => $isOwner,
+            'canRequestRent' => $canRequestRent,
         ]);
     }
 

@@ -34,6 +34,12 @@ class BookingController extends Controller
             403,
             'This listing is currently unavailable for booking.'
         );
+
+        abort_unless(
+            $listing->hasTwoWayConversationWith($user),
+            403,
+            'You must have a two-way conversation with the owner about this listing before you can submit a rental request.'
+        );
     }
 
     /**
