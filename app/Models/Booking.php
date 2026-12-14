@@ -2,9 +2,13 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property int $id
@@ -16,6 +20,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $daily_rate
  * @property string $total_price
  * @property string $status
+ * @property string $payment_status
+ * @property \Carbon\CarbonImmutable|null $payment_deadline_at
+ * @property \Carbon\CarbonImmutable|null $renter_handover_confirmed_at
+ * @property \Carbon\CarbonImmutable|null $owner_handover_confirmed_at
+ * @property \Carbon\CarbonImmutable|null $returned_at
  * @property \Carbon\CarbonImmutable|null $created_at
  * @property \Carbon\CarbonImmutable|null $updated_at
  */
@@ -28,6 +37,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'daily_rate',
     'total_price',
     'status',
+    'payment_status',
+    'payment_deadline_at',
+    'renter_handover_confirmed_at',
+    'owner_handover_confirmed_at',
+    'returned_at',
 ])]
 class Booking extends Model
 {
@@ -39,6 +53,12 @@ class Booking extends Model
 
     public const STATUS_CANCELLED = 'cancelled';
 
+    public const STATUS_EXPIRED = 'expired';
+
+    public const STATUS_ONGOING = 'ongoing';
+
+    public const STATUS_COMPLETED = 'completed';
+
     /**
      * @var list<string>
      */
@@ -47,6 +67,58 @@ class Booking extends Model
         self::STATUS_ACCEPTED,
         self::STATUS_DECLINED,
         self::STATUS_CANCELLED,
+        self::STATUS_EXPIRED,
+        self::STATUS_ONGOING,
+        self::STATUS_COMPLETED,
+    ];
+
+    public const PAYMENT_STATUS_UNPAID = 'unpaid';
+
+    public const PAYMENT_STATUS_PENDING = 'pending';
+
+    public const PAYMENT_STATUS_PAID = 'paid';
+
+    public const PAYMENT_STATUS_HELD = 'held';
+
+    public const PAYMENT_STATUS_RELEASE_PENDING = 'release_pending';
+
+    public const PAYMENT_STATUS_RELEASED = 'released';
+
+    public const PAYMENT_STATUS_FAILED = 'failed';
+
+    public const PAYMENT_STATUS_REFUNDED = 'refunded';
+
+    /**
+     * @var list<string>
+     */
+    public const PAYMENT_STATUSES = [
+        self::PAYMENT_STATUS_UNPAID,
+        self::PAYMENT_STATUS_PENDING,
+        self::PAYMENT_STATUS_PAID,
+        self::PAYMENT_STATUS_HELD,
+        self::PAYMENT_STATUS_RELEASE_PENDING,
+        self::PAYMENT_STATUS_RELEASED,
+        self::PAYMENT_STATUS_FAILED,
+        self::PAYMENT_STATUS_REFUNDED,
+    ];
+
+    /**
+     * @var list<string>
+     */
+    public const UNPAID_PAYMENT_STATUSES = [
+        self::PAYMENT_STATUS_UNPAID,
+        self::PAYMENT_STATUS_PENDING,
+        self::PAYMENT_STATUS_FAILED,
+    ];
+
+    /**
+     * @var list<string>
+     */
+    public const CONFIRMED_PAYMENT_STATUSES = [
+        self::PAYMENT_STATUS_PAID,
+        self::PAYMENT_STATUS_HELD,
+        self::PAYMENT_STATUS_RELEASE_PENDING,
+        self::PAYMENT_STATUS_RELEASED,
     ];
 
     /**
@@ -56,6 +128,7 @@ class Booking extends Model
      */
     protected $attributes = [
         'status' => self::STATUS_PENDING,
+        'payment_status' => self::PAYMENT_STATUS_UNPAID,
     ];
 
     /**
@@ -70,6 +143,10 @@ class Booking extends Model
             'end_date' => 'date',
             'daily_rate' => 'decimal:2',
             'total_price' => 'decimal:2',
+            'payment_deadline_at' => 'datetime',
+            'renter_handover_confirmed_at' => 'datetime',
+            'owner_handover_confirmed_at' => 'datetime',
+            'returned_at' => 'datetime',
         ];
     }
 
@@ -86,6 +163,16 @@ class Booking extends Model
     public function renter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'renter_id');
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    public function latestPayment(): HasOne
+    {
+        return $this->hasOne(Payment::class)->latestOfMany();
     }
 
     public function isPending(): bool
@@ -106,5 +193,76 @@ class Booking extends Model
     public function isCancelled(): bool
     {
         return $this->status === self::STATUS_CANCELLED;
+    }
+
+    public function isExpired(): bool
+    {
+        return $this->status === self::STATUS_EXPIRED;
+    }
+
+    public function isOngoing(): bool
+    {
+        return $this->status === self::STATUS_ONGOING;
+    }
+
+    public function isCompleted(): bool
+    {
+        return $this->status === self::STATUS_COMPLETED;
+    }
+
+    public function isPaymentUnpaid(): bool
+    {
+        return in_array($this->payment_status, self::UNPAID_PAYMENT_STATUSES, true);
+    }
+
+    public function hasConfirmedPayment(): bool
+    {
+        return in_array($this->payment_status, self::CONFIRMED_PAYMENT_STATUSES, true);
+    }
+
+    public static function expireOverdue(
+        ?int $listingId = null,
+        ?int $ownerId = null,
+        ?int $renterId = null,
+        ?int $bookingId = null,
+    ): int {
+        $now = CarbonImmutable::now(config('app.timezone'));
+
+        return DB::transaction(function () use ($listingId, $ownerId, $renterId, $bookingId, $now): int {
+            $query = self::query()
+                ->where('status', self::STATUS_ACCEPTED)
+                ->whereIn('payment_status', self::UNPAID_PAYMENT_STATUSES)
+                ->whereNotNull('payment_deadline_at')
+                ->where('payment_deadline_at', '<=', $now);
+
+            if ($listingId !== null) {
+                $query->where('listing_id', $listingId);
+            }
+
+            if ($ownerId !== null) {
+                $query->where('owner_id', $ownerId);
+            }
+
+            if ($renterId !== null) {
+                $query->where('renter_id', $renterId);
+            }
+
+            if ($bookingId !== null) {
+                $query->whereKey($bookingId);
+            }
+
+            $ids = $query->lockForUpdate()->pluck('id');
+
+            if ($ids->isEmpty()) {
+                return 0;
+            }
+
+            return self::query()
+                ->whereIn('id', $ids)
+                ->update([
+                    'status' => self::STATUS_EXPIRED,
+                    'updated_at' => $now,
+                ]);
+        });
     }
 }

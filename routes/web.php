@@ -5,6 +5,8 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\ListingController;
+use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\PayMongoWebhookController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -15,6 +17,7 @@ Route::post('/verify-code/resend', [EmailVerificationCodeController::class,'rese
 
 Route::get('/', [ListingController::class, 'browse'])->name('home');
 Route::get('listings/{listing}', [ListingController::class, 'show'])->whereNumber('listing')->name('listings.show');
+Route::post('webhooks/paymongo', [PayMongoWebhookController::class, 'handle'])->name('webhooks.paymongo');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
@@ -39,6 +42,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('bookings/{booking}/accept', [BookingController::class, 'accept'])->whereNumber('booking')->name('bookings.accept');
     Route::post('bookings/{booking}/decline', [BookingController::class, 'decline'])->whereNumber('booking')->name('bookings.decline');
     Route::post('bookings/{booking}/cancel', [BookingController::class, 'cancel'])->whereNumber('booking')->name('bookings.cancel');
+    Route::post('bookings/{booking}/owner-cancel', [BookingController::class, 'ownerCancel'])->whereNumber('booking')->name('bookings.owner-cancel');
+    Route::post('bookings/{booking}/checkout', [PaymentController::class, 'checkout'])->whereNumber('booking')->name('bookings.checkout');
     Route::get('listings/{listing}/bookings/create', [BookingController::class, 'create'])->whereNumber('listing')->name('listings.bookings.create');
     Route::post('listings/{listing}/bookings', [BookingController::class, 'store'])->whereNumber('listing')->name('listings.bookings.store');
 

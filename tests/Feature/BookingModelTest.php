@@ -26,6 +26,11 @@ class BookingModelTest extends TestCase
             'daily_rate',
             'total_price',
             'status',
+            'payment_status',
+            'payment_deadline_at',
+            'renter_handover_confirmed_at',
+            'owner_handover_confirmed_at',
+            'returned_at',
             'created_at',
             'updated_at',
         ]));
@@ -62,10 +67,18 @@ class BookingModelTest extends TestCase
         $booking->refresh();
 
         $this->assertSame(Booking::STATUS_PENDING, $booking->status);
+        $this->assertSame(Booking::PAYMENT_STATUS_UNPAID, $booking->payment_status);
+        $this->assertNull($booking->payment_deadline_at);
+        $this->assertNull($booking->renter_handover_confirmed_at);
+        $this->assertNull($booking->owner_handover_confirmed_at);
+        $this->assertNull($booking->returned_at);
         $this->assertTrue($booking->isPending());
         $this->assertFalse($booking->isAccepted());
         $this->assertFalse($booking->isDeclined());
         $this->assertFalse($booking->isCancelled());
+        $this->assertFalse($booking->isExpired());
+        $this->assertFalse($booking->isOngoing());
+        $this->assertFalse($booking->isCompleted());
 
         $this->assertInstanceOf(CarbonImmutable::class, $booking->start_date);
         $this->assertInstanceOf(CarbonImmutable::class, $booking->end_date);
@@ -145,5 +158,76 @@ class BookingModelTest extends TestCase
         $this->assertCount(2, $renterOne->rentalBookings);
         $this->assertCount(1, $renterTwo->rentalBookings);
         $this->assertSame('available', $listing->fresh()->status);
+    }
+
+    public function test_booking_supports_all_lifecycle_and_payment_statuses_and_datetime_casts(): void
+    {
+        $owner = User::factory()->create();
+        $renter = User::factory()->create();
+
+        $listing = Listing::create([
+            'user_id' => $owner->id,
+            'title' => 'Fujifilm X-T5',
+            'brand' => 'Fujifilm',
+            'model' => 'X-T5',
+            'category' => 'Camera',
+            'pickup_location' => 'Pasig City',
+            'description' => 'APS-C mirrorless camera.',
+            'condition' => 'Mint',
+            'price_per_day' => 1200.00,
+            'status' => 'available',
+        ]);
+
+        $this->assertSame([
+            'pending',
+            'accepted',
+            'declined',
+            'cancelled',
+            'expired',
+            'ongoing',
+            'completed',
+        ], Booking::STATUSES);
+
+        $this->assertSame([
+            'unpaid',
+            'pending',
+            'paid',
+            'held',
+            'release_pending',
+            'released',
+            'failed',
+            'refunded',
+        ], Booking::PAYMENT_STATUSES);
+
+        $booking = Booking::create([
+            'listing_id' => $listing->id,
+            'owner_id' => $owner->id,
+            'renter_id' => $renter->id,
+            'start_date' => '2026-12-20',
+            'end_date' => '2026-12-22',
+            'daily_rate' => 1200.00,
+            'total_price' => 3600.00,
+            'status' => Booking::STATUS_ONGOING,
+            'payment_status' => Booking::PAYMENT_STATUS_HELD,
+            'payment_deadline_at' => '2026-12-15 12:00:00',
+            'renter_handover_confirmed_at' => '2026-12-20 09:00:00',
+            'owner_handover_confirmed_at' => '2026-12-20 09:05:00',
+            'returned_at' => '2026-12-22 18:00:00',
+        ]);
+
+        $booking->refresh();
+
+        $this->assertTrue($booking->isOngoing());
+        $this->assertSame(Booking::PAYMENT_STATUS_HELD, $booking->payment_status);
+        $this->assertInstanceOf(CarbonImmutable::class, $booking->payment_deadline_at);
+        $this->assertInstanceOf(CarbonImmutable::class, $booking->renter_handover_confirmed_at);
+        $this->assertInstanceOf(CarbonImmutable::class, $booking->owner_handover_confirmed_at);
+        $this->assertInstanceOf(CarbonImmutable::class, $booking->returned_at);
+
+        $booking->update(['status' => Booking::STATUS_EXPIRED]);
+        $this->assertTrue($booking->fresh()->isExpired());
+
+        $booking->update(['status' => Booking::STATUS_COMPLETED]);
+        $this->assertTrue($booking->fresh()->isCompleted());
     }
 }

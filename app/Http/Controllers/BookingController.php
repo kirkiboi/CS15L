@@ -48,6 +48,7 @@ class BookingController extends Controller
     public function create(Request $request, Listing $listing): Response
     {
         $this->ensureListingIsBookable($listing, $request->user());
+        Booking::expireOverdue(listingId: $listing->id);
         $acceptedBookings = Booking::query()
             ->where('listing_id', $listing->id)
             ->where('status', Booking::STATUS_ACCEPTED)
@@ -82,6 +83,8 @@ class BookingController extends Controller
 
     public function index(Request $request): Response
     {
+        Booking::expireOverdue(renterId: $request->user()->id);
+
         $bookings = $request->user()
             ->rentalBookings()
             ->with([
@@ -103,6 +106,8 @@ class BookingController extends Controller
                     'daily_rate' => $booking->daily_rate,
                     'total_price' => $booking->total_price,
                     'status' => $booking->status,
+                    'payment_status' => $booking->payment_status,
+                    'payment_deadline_at' => $booking->payment_deadline_at?->toISOString(),
                     'created_at' => $booking->created_at?->toISOString(),
                     'owner' => $booking->owner ? [
                         'id' => $booking->owner->id,
@@ -129,6 +134,8 @@ class BookingController extends Controller
 
     public function incoming(Request $request): Response
     {
+        Booking::expireOverdue(ownerId: $request->user()->id);
+
         $bookings = $request->user()
             ->ownedBookings()
             ->with([
@@ -149,6 +156,8 @@ class BookingController extends Controller
                     'daily_rate' => $booking->daily_rate,
                     'total_price' => $booking->total_price,
                     'status' => $booking->status,
+                    'payment_status' => $booking->payment_status,
+                    'payment_deadline_at' => $booking->payment_deadline_at?->toISOString(),
                     'created_at' => $booking->created_at?->toISOString(),
                     'renter' => $booking->renter ? [
                         'id' => $booking->renter->id,
@@ -211,6 +220,8 @@ class BookingController extends Controller
                 ->firstOrFail();
 
             $this->ensureListingIsBookable($lockedListing, $user);
+
+            Booking::expireOverdue(listingId: $lockedListing->id);
 
             $hasOverlap = Booking::query()
                 ->where('listing_id', $lockedListing->id)
@@ -289,6 +300,8 @@ class BookingController extends Controller
                 return 'expired';
             }
 
+            Booking::expireOverdue(listingId: $lockedBooking->listing_id);
+
             $hasConflict = Booking::query()
                 ->where('listing_id', $lockedBooking->listing_id)
                 ->where('status', Booking::STATUS_ACCEPTED)
@@ -303,6 +316,7 @@ class BookingController extends Controller
 
             $lockedBooking->update([
                 'status' => Booking::STATUS_ACCEPTED,
+                'payment_deadline_at' => CarbonImmutable::now(config('app.timezone'))->addHours(12),
             ]);
 
             return 'accepted';
@@ -393,6 +407,9 @@ class BookingController extends Controller
                 'You are not authorized to cancel this booking.'
             );
 
+            Booking::expireOverdue(bookingId: $lockedBooking->id);
+            $lockedBooking->refresh();
+
             if (! $lockedBooking->isPending() && ! $lockedBooking->isAccepted()) {
                 return 'cannot_cancel';
             }
@@ -417,6 +434,78 @@ class BookingController extends Controller
         ]);
 
         return to_route('bookings.index');
+    }
+
+    /**
+     * Allow the listing owner to manually cancel an unpaid booking after its 12-hour deadline.
+     */
+    public function ownerCancel(Request $request, Booking $booking): RedirectResponse
+    {
+        $user = $request->user();
+        $now = CarbonImmutable::now(config('app.timezone'));
+
+        $result = DB::transaction(function () use ($booking, $user, $now): string {
+            $lockedBooking = Booking::query()
+                ->whereKey($booking->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless(
+                $lockedBooking->owner_id === $user->id,
+                403,
+                'You are not authorized to cancel this booking.'
+            );
+
+            if (! $lockedBooking->isPaymentUnpaid()) {
+                return 'paid';
+            }
+
+            if ($lockedBooking->isExpired()) {
+                return 'already_expired';
+            }
+
+            if (! $lockedBooking->isAccepted()) {
+                return 'invalid_status';
+            }
+
+            if ($lockedBooking->payment_deadline_at === null || $lockedBooking->payment_deadline_at->greaterThan($now)) {
+                return 'before_deadline';
+            }
+
+            $lockedBooking->update([
+                'status' => Booking::STATUS_CANCELLED,
+            ]);
+
+            return 'cancelled';
+        });
+
+        if ($result === 'paid') {
+            return $this->bookingErrorResponse('bookings.incoming', 'Paid bookings cannot be cancelled through this action.');
+        }
+
+        if ($result === 'already_expired') {
+            Inertia::flash('toast', [
+                'type' => 'info',
+                'message' => 'This booking has already expired because the payment deadline passed.',
+            ]);
+
+            return to_route('bookings.incoming');
+        }
+
+        if ($result === 'before_deadline') {
+            return $this->bookingErrorResponse('bookings.incoming', 'This booking cannot be cancelled before its 12-hour payment deadline.');
+        }
+
+        if ($result === 'invalid_status') {
+            return $this->bookingErrorResponse('bookings.incoming', 'This booking is not eligible for unpaid cancellation.');
+        }
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Unpaid booking cancelled successfully.',
+        ]);
+
+        return to_route('bookings.incoming');
     }
 
     private function bookingErrorResponse(string $route, string $message): RedirectResponse
