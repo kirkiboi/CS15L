@@ -84,17 +84,6 @@ export default function BookingCreate({ listing, today }: Props) {
         <>
             <Head title={`Request to Rent ${listing.title} - LetMeSee`} />
 
-            <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur">
-                <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-                    <Link
-                        href="/"
-                        className="text-xl font-bold tracking-tight text-foreground"
-                    >
-                        LetMeSee
-                    </Link>
-                </div>
-            </header>
-
             <main className="mx-auto max-w-4xl px-4 py-8">
                 <div className="mb-6">
                     <Button

@@ -98,16 +98,6 @@ export default function ConversationShow({ conversation }: Props) {
         <>
             <Head title={`Chat with ${conversation.other_user.name}`} />
 
-            <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur">
-                <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
-                    <Link
-                        href="/"
-                        className="text-xl font-bold tracking-tight text-foreground">
-                        LetMeSee
-                    </Link>
-                </div>
-            </header>
-
             <main className="mx-auto flex max-w-4xl flex-col px-4 py-6">
                 <div className="mb-4">
                     <Button
