@@ -53,6 +53,11 @@ class Listing extends Model
         return $this->hasMany(ListingImage::class);
     }
 
+    public function views(): HasMany
+    {
+        return $this->hasMany(ListingView::class);
+    }
+
     public function favorites(): HasMany
     {
         return $this->hasMany(Favorite::class);

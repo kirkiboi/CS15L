@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Listing;
 use App\Models\ListingImage;
+use App\Models\Booking;
+use App\Models\ListingView;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -94,6 +96,7 @@ class ListingController extends Controller
     public function show(Request $request, Listing $listing): Response
     {
         abort_if($listing->archived_at !== null, 404);
+        $this->recordPublicListingView($request, $listing);
         $listing->load([
             'images',
             'user:id,name',
@@ -115,6 +118,34 @@ class ListingController extends Controller
             'isFavorited' => $isFavorited,
             'isOwner' => $isOwner,
             'canRequestRent' => $canRequestRent,
+        ]);
+    }
+
+    public function overview(Request $request, Listing $listing): Response
+    {
+        abort_unless($listing->user_id === $request->user()->id, 403);
+
+        $listing->load('images')->loadCount([
+            'views',
+            'favorites',
+            'conversations',
+            'bookings',
+            'bookings as accepted_bookings_count' => fn ($query) => $query
+                ->where('status', Booking::STATUS_ACCEPTED),
+            'bookings as completed_bookings_count' => fn ($query) => $query
+                ->where('status', Booking::STATUS_COMPLETED),
+        ]);
+
+        return Inertia::render('listings/overview', [
+            'listing' => $listing,
+            'analytics' => [
+                'views' => $listing->views_count,
+                'favorites' => $listing->favorites_count,
+                'conversations' => $listing->conversations_count,
+                'bookings' => $listing->bookings_count,
+                'acceptedBookings' => $listing->accepted_bookings_count,
+                'completedBookings' => $listing->completed_bookings_count,
+            ],
         ]);
     }
 
@@ -321,5 +352,41 @@ public function update(Request $request, Listing $listing): RedirectResponse{
         ]);
 
         return to_route('listings.archived');
+    }
+
+    private function recordPublicListingView(Request $request, Listing $listing): void
+    {
+        $viewerId = $request->user()?->id;
+
+        if ($viewerId === $listing->user_id) {
+            return;
+        }
+
+        $sessionId = $viewerId === null ? $request->session()->getId() : null;
+
+        DB::transaction(function () use ($listing, $viewerId, $sessionId) {
+            Listing::query()->whereKey($listing->id)->lockForUpdate()->firstOrFail();
+            $windowStart = now()->subDay();
+
+            $recentViews = ListingView::query()
+                ->where('listing_id', $listing->id)
+                ->where('viewed_at', '>', $windowStart);
+
+            if ($viewerId !== null) {
+                $recentViews->where('user_id', $viewerId);
+            } else {
+                $recentViews->whereNull('user_id')
+                    ->where('session_id', $sessionId);
+            }
+
+            if (! $recentViews->exists()) {
+                ListingView::query()->create([
+                    'listing_id' => $listing->id,
+                    'user_id' => $viewerId,
+                    'session_id' => $sessionId,
+                    'viewed_at' => now(),
+                ]);
+            }
+        });
     }
 }
