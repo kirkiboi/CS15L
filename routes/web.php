@@ -24,6 +24,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('my-listings/create', [ListingController::class, 'create'])->name('listings.create');
     Route::post('listings', [ListingController::class, 'store'])->name('listings.store');
     Route::get('my-listings', [ListingController::class, 'index'])->name('listings.index');
+    Route::get('my-listings/{listing}', [ListingController::class, 'overview'])->whereNumber('listing')->name('listings.overview');
     Route::get('my-listings/archived', [ListingController::class, 'archived'])->name('listings.archived');
     Route::get('my-listings/{listing}/edit', [ListingController::class, 'edit'])->whereNumber('listing')->name('listings.edit');
     Route::get('listings/{listing}/edit', [ListingController::class, 'edit'])->whereNumber('listing');

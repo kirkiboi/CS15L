@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Plus, Camera, Archive, RotateCcw, MapPin } from 'lucide-react';
+import { Plus, Camera, Archive, RotateCcw, MapPin, Eye } from 'lucide-react';
 
 type ListingImage = {
     id: number;
@@ -144,7 +144,18 @@ export default function ArchivedListings({ listings, activeCount = 0 }: Props) {
                                             </span>
                                         </p>
 
-                                        <div className="border-t border-border pt-2">
+                                        <div className="flex items-center gap-2 border-t border-border pt-2">
+                                            <Button
+                                                asChild
+                                                variant="outline"
+                                                size="sm"
+                                                className="flex-1 hover:cursor-pointer">
+                                                <Link href={`/my-listings/${listing.id}`}>
+                                                    <Eye className="mr-1.5 size-3.5" />
+                                                    View
+                                                </Link>
+                                            </Button>
+
                                             <AlertDialog
                                                 open={restoringId === listing.id}
                                                 onOpenChange={(open) => {
