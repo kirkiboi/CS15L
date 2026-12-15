@@ -17,8 +17,7 @@ class BrowsePaginationTest extends TestCase
         string $title,
         string $location = 'Makati City',
         string $brand = 'Sony',
-    ): Listing
-    {
+    ): Listing {
         return Listing::create([
             'user_id' => $owner->id,
             'title' => $title,

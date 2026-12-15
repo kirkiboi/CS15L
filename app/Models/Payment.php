@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,12 +17,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $amount
  * @property string $currency
  * @property string $status
- * @property \Carbon\CarbonImmutable|null $paid_at
- * @property \Carbon\CarbonImmutable|null $failed_at
+ * @property CarbonImmutable|null $paid_at
+ * @property CarbonImmutable|null $failed_at
  * @property string|null $provider_reference
  * @property string|null $error_message
- * @property \Carbon\CarbonImmutable|null $created_at
- * @property \Carbon\CarbonImmutable|null $updated_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
  */
 #[Fillable([
     'booking_id',
@@ -78,6 +79,7 @@ class Payment extends Model
         ];
     }
 
+    /** @return BelongsTo<Booking, $this> */
     public function booking(): BelongsTo
     {
         return $this->belongsTo(Booking::class);

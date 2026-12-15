@@ -57,7 +57,7 @@ class BookingController extends Controller
             ->where('listing_id', $listing->id)
             ->where('status', Booking::STATUS_ACCEPTED)
             ->get(['start_date', 'end_date'])
-            ->map(fn (Booking $booking) => ['start_date' => $booking->start_date->toDateString(),'end_date' => $booking->end_date->toDateString(),])
+            ->map(fn (Booking $booking) => ['start_date' => $booking->start_date->toDateString(), 'end_date' => $booking->end_date->toDateString()])
             ->values();
         $listing->load([
             'images',

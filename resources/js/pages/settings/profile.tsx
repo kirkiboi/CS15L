@@ -32,14 +32,6 @@ type Props = {
     passwordRules: string;
 };
 
-function formatNameChangeDate(value: string): string {
-    return new Intl.DateTimeFormat('en-PH', {
-        dateStyle: 'long',
-        timeStyle: 'short',
-        timeZone: 'Asia/Manila',
-    }).format(new Date(value));
-}
-
 export default function Profile({
     mustVerifyEmail,
     status,

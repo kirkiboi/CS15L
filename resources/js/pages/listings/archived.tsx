@@ -15,7 +15,7 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Plus, Camera, Archive, RotateCcw, MapPin, Eye } from 'lucide-react';
+import { Camera, Archive, RotateCcw, Eye } from 'lucide-react';
 
 type ListingImage = {
     id: number;
@@ -37,10 +37,9 @@ type Listing = {
 
 type Props = {
     listings: Listing[];
-    activeCount?: number;
 };
 
-export default function ArchivedListings({ listings, activeCount = 0 }: Props) {
+export default function ArchivedListings({ listings }: Props) {
     const [restoringId, setRestoringId] = useState<number | null>(null);
     const [isRestoring, setIsRestoring] = useState(false);
 

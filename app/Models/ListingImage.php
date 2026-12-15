@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['listing_id', 'image_path'])]
 class ListingImage extends Model
 {
+    /** @return BelongsTo<Listing, $this> */
     public function listing(): BelongsTo
     {
         return $this->belongsTo(Listing::class);

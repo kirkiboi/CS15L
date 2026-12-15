@@ -255,17 +255,11 @@ class PayMongoWebhookController extends Controller
                 'reason' => 'unknown_checkout_session',
                 'checkout_session_id' => $checkoutSessionId,
             ], 200),
-            'booking_not_payable' => $this->markIgnored($webhookEvent, [
-                'reason' => 'booking_not_payable',
-                'booking_id' => $outcome['booking_id'],
-                'booking_status' => $outcome['booking_status'],
-            ], 200),
             'validation_failed' => $this->markIgnored($webhookEvent, [
                 'reason' => 'payment_validation_failed',
                 'booking_id' => $outcome['booking_id'],
                 'checkout_session_id' => $outcome['checkout_session_id'],
             ], 200),
-            default => response()->json(['status' => 'ignored'], 200),
         };
     }
 

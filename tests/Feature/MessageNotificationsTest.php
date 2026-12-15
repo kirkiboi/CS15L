@@ -7,6 +7,7 @@ use App\Models\Listing;
 use App\Models\User;
 use App\Notifications\MessageReceivedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\DatabaseNotification;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -39,7 +40,7 @@ class MessageNotificationsTest extends TestCase
         return [$owner, $renter, $listing, $conversation];
     }
 
-    private function createNotification(User $recipient, Conversation $conversation): \Illuminate\Notifications\DatabaseNotification
+    private function createNotification(User $recipient, Conversation $conversation): DatabaseNotification
     {
         $recipient->notify(new MessageReceivedNotification(
             $conversation->id,

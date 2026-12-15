@@ -19,28 +19,19 @@ import {
     AlertCircle,
     CalendarDays,
     Camera,
-    Check,
     Clock,
     CreditCard,
     User,
 } from 'lucide-react';
 
-type BookingStatus =
-    | 'pending'
-    | 'accepted'
-    | 'declined'
-    | 'cancelled'
-    | 'expired'
-    | 'ongoing'
-    | 'completed'
-    | string;
+type BookingStatus = string;
 
 type BookingListing = {
     id: number;
     title: string;
     brand: string;
     model: string;
-    status: 'available' | 'unavailable' | string;
+    status: string;
     is_archived: boolean;
     is_accessible: boolean;
     thumbnail?: string | null;

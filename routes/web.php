@@ -14,7 +14,7 @@ use Inertia\Inertia;
 // verification routes
 Route::get('/verify-code', [EmailVerificationCodeController::class, 'create'])->name('verification.code');
 Route::post('/verify-code', [EmailVerificationCodeController::class, 'store'])->name('verification.code.store');
-Route::post('/verify-code/resend', [EmailVerificationCodeController::class,'resend',])->name('verification.code.resend');
+Route::post('/verify-code/resend', [EmailVerificationCodeController::class, 'resend'])->name('verification.code.resend');
 
 Route::get('/', [ListingController::class, 'browse'])->name('home');
 Route::get('listings/{listing}', [ListingController::class, 'show'])->whereNumber('listing')->name('listings.show');

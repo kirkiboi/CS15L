@@ -44,7 +44,7 @@ type RentalListing = {
     category: string;
     pickup_location?: string | null;
     price_per_day: string | number;
-    status: 'available' | 'unavailable' | string;
+    status: string;
     thumbnail?: string | null;
     owner: ListingOwner | null;
 };

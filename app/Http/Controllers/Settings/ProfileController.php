@@ -10,10 +10,11 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -72,7 +73,7 @@ class ProfileController extends Controller
             }
 
             $user->name = $name;
-            $user->name_changed_at = CarbonImmutable::now(config('app.timezone'));
+            $user->name_changed_at = Carbon::now(config('app.timezone'));
             $user->save();
         });
 
