@@ -3,7 +3,7 @@ import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { ArrowLeft, Camera, MessageCircle, CheckCheck, } from 'lucide-react';
+import { ArrowLeft, Camera, MessageCircle, CheckCheck } from 'lucide-react';
 
 type ListingSnippet = {
     id: number;
@@ -64,7 +64,14 @@ function formatTimestamp(isoString: string): string {
 
 function getInitials(name: string): string {
     return (
-        name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || '?'
+        name
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part) => part[0])
+            .join('')
+            .toUpperCase() || '?'
     );
 }
 
@@ -75,9 +82,7 @@ export default function MessagesIndex({ conversations }: Props) {
 
             <main className="mx-auto max-w-4xl px-4 py-8">
                 <div className="space-y-6">
-                    <Heading
-                        title="Messages"
-                    />
+                    <Heading title="Messages" />
 
                     {conversations.length === 0 ? (
                         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-16 text-center">
@@ -88,7 +93,9 @@ export default function MessagesIndex({ conversations }: Props) {
                             </h3>
 
                             <p className="mt-2 max-w-md text-sm text-muted-foreground">
-                                When you contact an equipment owner or receive inquiries from renters, your conversations will appear here.
+                                When you contact an equipment owner or receive
+                                inquiries from renters, your conversations will
+                                appear here.
                             </p>
 
                             <Button asChild className="mt-6">
@@ -98,14 +105,21 @@ export default function MessagesIndex({ conversations }: Props) {
                     ) : (
                         <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-xs">
                             {conversations.map((convo) => {
-                                const initials = getInitials(convo.other_user.name,);
-                                const timeDisplay = convo.latest_message ? formatTimestamp(convo.latest_message.created_at,) : formatTimestamp(convo.updated_at);
+                                const initials = getInitials(
+                                    convo.other_user.name,
+                                );
+                                const timeDisplay = convo.latest_message
+                                    ? formatTimestamp(
+                                          convo.latest_message.created_at,
+                                      )
+                                    : formatTimestamp(convo.updated_at);
 
                                 return (
                                     <Link
                                         key={convo.id}
                                         href={`/messages/${convo.id}`}
-                                        className="flex flex-col gap-4 p-4 transition-colors hover:bg-muted/50 sm:flex-row sm:items-center sm:justify-between">
+                                        className="flex flex-col gap-4 p-4 transition-colors hover:bg-muted/50 sm:flex-row sm:items-center sm:justify-between"
+                                    >
                                         <div className="flex min-w-0 flex-1 items-start gap-3.5">
                                             <Avatar className="size-11 shrink-0">
                                                 <AvatarFallback className="bg-primary/10 font-semibold text-primary">
@@ -120,13 +134,15 @@ export default function MessagesIndex({ conversations }: Props) {
                                                     </span>
                                                     <Badge
                                                         variant="secondary"
-                                                        className="text-[11px]">
+                                                        className="text-[11px]"
+                                                    >
                                                         {convo.other_user.role}
                                                     </Badge>
                                                     {convo.is_two_way && (
                                                         <Badge
                                                             variant="outline"
-                                                            className="gap-1 text-[11px] text-muted-foreground">
+                                                            className="gap-1 text-[11px] text-muted-foreground"
+                                                        >
                                                             <CheckCheck className="size-3 text-emerald-600" />
                                                             Rent Request Enabled
                                                         </Badge>
@@ -136,7 +152,14 @@ export default function MessagesIndex({ conversations }: Props) {
                                                 {convo.listing && (
                                                     <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
                                                         <span className="truncate">
-                                                            {convo.listing.brand}{' '}{convo.listing.model}
+                                                            {
+                                                                convo.listing
+                                                                    .brand
+                                                            }{' '}
+                                                            {
+                                                                convo.listing
+                                                                    .model
+                                                            }
                                                         </span>
                                                     </div>
                                                 )}
@@ -145,13 +168,23 @@ export default function MessagesIndex({ conversations }: Props) {
                                                     {convo.latest_message ? (
                                                         <>
                                                             <span className="font-medium text-foreground/80">
-                                                                {convo.latest_message.is_from_me ? 'You: ' : ''}
+                                                                {convo
+                                                                    .latest_message
+                                                                    .is_from_me
+                                                                    ? 'You: '
+                                                                    : ''}
                                                             </span>
-                                                            {convo.latest_message.body}
+                                                            {
+                                                                convo
+                                                                    .latest_message
+                                                                    .body
+                                                            }
                                                         </>
                                                     ) : (
                                                         <span className="text-muted-foreground/70 italic">
-                                                            Conversation started. Send a message!
+                                                            Conversation
+                                                            started. Send a
+                                                            message!
                                                         </span>
                                                     )}
                                                 </p>
@@ -168,7 +201,10 @@ export default function MessagesIndex({ conversations }: Props) {
                                                     {convo.listing.thumbnail ? (
                                                         <img
                                                             src={`/storage/${convo.listing.thumbnail}`}
-                                                            alt={convo.listing.title}
+                                                            alt={
+                                                                convo.listing
+                                                                    .title
+                                                            }
                                                             className="size-full object-cover"
                                                         />
                                                     ) : (

@@ -90,7 +90,11 @@ function ListingCard({ listing }: { listing: Listing }) {
         </div>
     );
 }
-export default function Browse({ listings, search: initialSearch, location: initialLocation }: Props) {
+export default function Browse({
+    listings,
+    search: initialSearch,
+    location: initialLocation,
+}: Props) {
     const [search, setSearch] = useState(initialSearch);
     const [location, setLocation] = useState(initialLocation);
 
@@ -132,7 +136,8 @@ export default function Browse({ listings, search: initialSearch, location: init
             <main className="mx-auto max-w-6xl space-y-10 px-4 py-10">
                 <section className="space-y-3 text-center">
                     <p className="mx-auto max-w-xl text-lg text-muted-foreground">
-                        Browse cameras and equipment available for rent from photographers near you.
+                        Browse cameras and equipment available for rent from
+                        photographers near you.
                     </p>
                 </section>
 
@@ -172,7 +177,8 @@ export default function Browse({ listings, search: initialSearch, location: init
                                 <Link
                                     key={listing.id}
                                     href={`/listings/${listing.id}`}
-                                    className="block focus:outline-none">
+                                    className="block focus:outline-none"
+                                >
                                     <ListingCard listing={listing} />
                                 </Link>
                             ))}
@@ -203,29 +209,35 @@ export default function Browse({ listings, search: initialSearch, location: init
                                     </span>
                                 )}
 
-                                {listings.links.slice(1, -1).map((link, index) =>
-                                    link.url ? (
-                                        <Link
-                                            key={`${link.label}-${index}`}
-                                            href={link.url}
-                                            aria-current={link.active ? 'page' : undefined}
-                                            className={`inline-flex size-9 items-center justify-center rounded-md border text-sm transition-colors ${
-                                                link.active
-                                                    ? 'border-primary bg-primary text-primary-foreground'
-                                                    : 'border-border text-foreground hover:bg-muted'
-                                            }`}
-                                        >
-                                            {link.label}
-                                        </Link>
-                                    ) : (
-                                        <span
-                                            key={`${link.label}-${index}`}
-                                            className="inline-flex size-9 items-center justify-center text-sm text-muted-foreground"
-                                        >
-                                            {link.label}
-                                        </span>
-                                    ),
-                                )}
+                                {listings.links
+                                    .slice(1, -1)
+                                    .map((link, index) =>
+                                        link.url ? (
+                                            <Link
+                                                key={`${link.label}-${index}`}
+                                                href={link.url}
+                                                aria-current={
+                                                    link.active
+                                                        ? 'page'
+                                                        : undefined
+                                                }
+                                                className={`inline-flex size-9 items-center justify-center rounded-md border text-sm transition-colors ${
+                                                    link.active
+                                                        ? 'border-primary bg-primary text-primary-foreground'
+                                                        : 'border-border text-foreground hover:bg-muted'
+                                                }`}
+                                            >
+                                                {link.label}
+                                            </Link>
+                                        ) : (
+                                            <span
+                                                key={`${link.label}-${index}`}
+                                                className="inline-flex size-9 items-center justify-center text-sm text-muted-foreground"
+                                            >
+                                                {link.label}
+                                            </span>
+                                        ),
+                                    )}
 
                                 {listings.next_page_url ? (
                                     <Link

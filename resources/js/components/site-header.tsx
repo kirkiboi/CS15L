@@ -88,10 +88,7 @@ export function SiteHeader() {
     return (
         <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur">
             <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-                <Link
-                    href="/"
-                    className="flex items-center"
-                >
+                <Link href="/" className="flex items-center">
                     <BrandLogo
                         alt="LetMeSee"
                         className="h-12 w-auto object-contain"
@@ -99,7 +96,9 @@ export function SiteHeader() {
                 </Link>
 
                 <nav className="flex items-center gap-3">
-                    {auth.user && <NotificationBell summary={notificationSummary} />}
+                    {auth.user && (
+                        <NotificationBell summary={notificationSummary} />
+                    )}
                     {auth.user ? (
                         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
                             <SheetTrigger asChild>
@@ -119,7 +118,10 @@ export function SiteHeader() {
                                 </button>
                             </SheetTrigger>
 
-                            <SheetContent side="right" className="flex flex-col">
+                            <SheetContent
+                                side="right"
+                                className="flex flex-col"
+                            >
                                 <div className="flex items-center gap-3 border-b px-6 pt-8 pb-6">
                                     <Avatar className="size-12">
                                         <AvatarFallback className="bg-primary font-semibold text-primary-foreground">
@@ -137,7 +139,9 @@ export function SiteHeader() {
                                     </div>
                                 </div>
 
-                                     <div className="flex-1 space-y-6 overflow-y-auto px-4 py-6">                                   <div className="space-y-2">
+                                <div className="flex-1 space-y-6 overflow-y-auto px-4 py-6">
+                                    {' '}
+                                    <div className="space-y-2">
                                         <p className="px-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                                             Discover
                                         </p>
@@ -154,7 +158,6 @@ export function SiteHeader() {
                                             onClick={closeSheet}
                                         />
                                     </div>
-
                                     <div className="space-y-2">
                                         <p className="px-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                                             Renting
@@ -172,7 +175,6 @@ export function SiteHeader() {
                                             onClick={closeSheet}
                                         />
                                     </div>
-
                                     <div className="space-y-2">
                                         <p className="px-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                                             My Equipment
@@ -190,7 +192,6 @@ export function SiteHeader() {
                                             onClick={closeSheet}
                                         />
                                     </div>
-
                                     <div className="space-y-1">
                                         <p className="px-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                                             Account
@@ -203,42 +204,47 @@ export function SiteHeader() {
                                         />
                                         <div className="border-t px-4 pt-3 pb-4">
                                             <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                                <button
-                                                    type="button"
-                                                    className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10">
-                                                    <span className="size-5 [&>svg]:size-5">
-                                                        <LogOut />
-                                                    </span>
-                                                    Log out
-                                                </button>
-                                            </AlertDialogTrigger>
+                                                <AlertDialogTrigger asChild>
+                                                    <button
+                                                        type="button"
+                                                        className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
+                                                    >
+                                                        <span className="size-5 [&>svg]:size-5">
+                                                            <LogOut />
+                                                        </span>
+                                                        Log out
+                                                    </button>
+                                                </AlertDialogTrigger>
 
-                                            <AlertDialogContent>
-                                                <AlertDialogHeader>
-                                                    <AlertDialogTitle>
-                                                        Confirm logout
-                                                    </AlertDialogTitle>
-                                                    <AlertDialogDescription>
-                                                        Are you sure you want to log
-                                                        out of your account?
-                                                    </AlertDialogDescription>
-                                                </AlertDialogHeader>
+                                                <AlertDialogContent>
+                                                    <AlertDialogHeader>
+                                                        <AlertDialogTitle>
+                                                            Confirm logout
+                                                        </AlertDialogTitle>
+                                                        <AlertDialogDescription>
+                                                            Are you sure you
+                                                            want to log out of
+                                                            your account?
+                                                        </AlertDialogDescription>
+                                                    </AlertDialogHeader>
 
-                                                <AlertDialogFooter>
-                                                    <AlertDialogCancel>
-                                                        Cancel
-                                                    </AlertDialogCancel>
-                                                    <AlertDialogAction
-                                                        className="bg-destructive text-white hover:bg-destructive/90"
-                                                        onClick={() =>
-                                                            router.post('/logout')
-                                                        }>
-                                                        Confirm Log Out
-                                                    </AlertDialogAction>
-                                                </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel>
+                                                            Cancel
+                                                        </AlertDialogCancel>
+                                                        <AlertDialogAction
+                                                            className="bg-destructive text-white hover:bg-destructive/90"
+                                                            onClick={() =>
+                                                                router.post(
+                                                                    '/logout',
+                                                                )
+                                                            }
+                                                        >
+                                                            Confirm Log Out
+                                                        </AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
                                         </div>
                                     </div>
                                 </div>
@@ -246,9 +252,7 @@ export function SiteHeader() {
                         </Sheet>
                     ) : (
                         <Link href={login().url}>
-                            <Button
-                                className="hover:cursor-pointer"
-                                size="sm">
+                            <Button className="hover:cursor-pointer" size="sm">
                                 Log In
                             </Button>
                         </Link>

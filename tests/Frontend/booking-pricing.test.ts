@@ -8,10 +8,7 @@ import {
 } from '../../resources/js/lib/booking-pricing.ts';
 
 test('same-day rental counts as 1 inclusive rental day', () => {
-    assert.equal(
-        calculateInclusiveRentalDays('2026-12-10', '2026-12-10'),
-        1,
-    );
+    assert.equal(calculateInclusiveRentalDays('2026-12-10', '2026-12-10'), 1);
 
     assert.deepEqual(
         calculateEstimatedTotal('1500.00', '2026-12-10', '2026-12-10'),
@@ -20,10 +17,7 @@ test('same-day rental counts as 1 inclusive rental day', () => {
 });
 
 test('multi-day rental calculates inclusive days and exact decimal totals', () => {
-    assert.equal(
-        calculateInclusiveRentalDays('2026-12-10', '2026-12-12'),
-        3,
-    );
+    assert.equal(calculateInclusiveRentalDays('2026-12-10', '2026-12-12'), 3);
 
     assert.deepEqual(
         calculateEstimatedTotal('1500.00', '2026-12-10', '2026-12-12'),
@@ -45,10 +39,7 @@ test('invalid or reversed date ranges return null', () => {
         calculateInclusiveRentalDays('2026-02-30', '2026-03-01'),
         null,
     );
-    assert.equal(
-        calculateEstimatedTotal('1500.00', '', '2026-12-12'),
-        null,
-    );
+    assert.equal(calculateEstimatedTotal('1500.00', '', '2026-12-12'), null);
 });
 
 test('getManilaTodayDateString formats date using Asia/Manila timezone', () => {

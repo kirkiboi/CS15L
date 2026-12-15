@@ -5,10 +5,25 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { calculateEstimatedTotal, formatPeso, getManilaTodayDateString } from '@/lib/booking-pricing';
-import { ArrowLeft, CalendarDays, Camera, MapPin, Tag, User, } from 'lucide-react';
+import {
+    calculateEstimatedTotal,
+    formatPeso,
+    getManilaTodayDateString,
+} from '@/lib/booking-pricing';
+import {
+    ArrowLeft,
+    CalendarDays,
+    Camera,
+    MapPin,
+    Tag,
+    User,
+} from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from '@/components/ui/popover';
 import { useState } from 'react';
 
 type ListingOwner = {
@@ -67,9 +82,14 @@ function formatDisplayDate(dateString: string): string {
     }).format(parseDateString(dateString));
 }
 
-export default function BookingCreate({ listing, acceptedBookings, today }: Props) {
+export default function BookingCreate({
+    listing,
+    acceptedBookings,
+    today,
+}: Props) {
     const minDate = today ?? getManilaTodayDateString();
-    const { data, setData, post, processing, errors } = useForm<BookingFormData>({ start_date: '', end_date: '', });
+    const { data, setData, post, processing, errors } =
+        useForm<BookingFormData>({ start_date: '', end_date: '' });
     const [startCalendarOpen, setStartCalendarOpen] = useState(false);
     const [endCalendarOpen, setEndCalendarOpen] = useState(false);
 
@@ -77,7 +97,12 @@ export default function BookingCreate({ listing, acceptedBookings, today }: Prop
         const dateString = formatDateString(date);
 
         return (
-            dateString <= minDate || acceptedBookings.some((booking) => dateString >= booking.start_date && dateString <= booking.end_date,)
+            dateString <= minDate ||
+            acceptedBookings.some(
+                (booking) =>
+                    dateString >= booking.start_date &&
+                    dateString <= booking.end_date,
+            )
         );
     };
 
@@ -89,7 +114,9 @@ export default function BookingCreate({ listing, acceptedBookings, today }: Prop
         if (dateString < data.start_date) return true;
 
         return acceptedBookings.some(
-            (booking) => booking.start_date <= dateString && booking.end_date >= data.start_date,
+            (booking) =>
+                booking.start_date <= dateString &&
+                booking.end_date >= data.start_date,
         );
     };
 
@@ -101,9 +128,15 @@ export default function BookingCreate({ listing, acceptedBookings, today }: Prop
             start_date: nextStartDate,
             end_date:
                 data.end_date &&
-                    nextStartDate &&
-                    data.end_date >= nextStartDate &&
-                    !acceptedBookings.some((booking) => booking.start_date <= data.end_date && booking.end_date >= nextStartDate,) ? data.end_date : '',
+                nextStartDate &&
+                data.end_date >= nextStartDate &&
+                !acceptedBookings.some(
+                    (booking) =>
+                        booking.start_date <= data.end_date &&
+                        booking.end_date >= nextStartDate,
+                )
+                    ? data.end_date
+                    : '',
         });
 
         setStartCalendarOpen(false);
@@ -114,9 +147,20 @@ export default function BookingCreate({ listing, acceptedBookings, today }: Prop
         setEndCalendarOpen(false);
     }
     const isAvailable = listing.status === 'available';
-    const isPastStartDate = Boolean(data.start_date) && data.start_date < minDate;
-    const isEndBeforeStart = Boolean(data.start_date) && Boolean(data.end_date) && data.end_date < data.start_date;
-    const estimate = !isPastStartDate && !isEndBeforeStart ? calculateEstimatedTotal(listing.price_per_day, data.start_date, data.end_date,) : null;
+    const isPastStartDate =
+        Boolean(data.start_date) && data.start_date < minDate;
+    const isEndBeforeStart =
+        Boolean(data.start_date) &&
+        Boolean(data.end_date) &&
+        data.end_date < data.start_date;
+    const estimate =
+        !isPastStartDate && !isEndBeforeStart
+            ? calculateEstimatedTotal(
+                  listing.price_per_day,
+                  data.start_date,
+                  data.end_date,
+              )
+            : null;
 
     function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
@@ -135,7 +179,8 @@ export default function BookingCreate({ listing, acceptedBookings, today }: Prop
                         asChild
                         variant="outline"
                         size="sm"
-                        className="gap-2">
+                        className="gap-2"
+                    >
                         <Link href={`/listings/${listing.id}`}>
                             <ArrowLeft className="size-4" />
                             Back to Listing
@@ -156,7 +201,8 @@ export default function BookingCreate({ listing, acceptedBookings, today }: Prop
                                 Listing is currently unavailable
                             </h2>
                             <p className="mt-2 max-w-md text-sm text-muted-foreground">
-                                This equipment is not accepting rental requests right now.
+                                This equipment is not accepting rental requests
+                                right now.
                             </p>
                             <Button asChild className="mt-6" variant="outline">
                                 <Link href={`/listings/${listing.id}`}>
@@ -188,7 +234,8 @@ export default function BookingCreate({ listing, acceptedBookings, today }: Prop
                                     <div className="space-y-3 p-5">
                                         <Badge
                                             variant="outline"
-                                            className="gap-1 font-medium">
+                                            className="gap-1 font-medium"
+                                        >
                                             <Tag className="size-3" />
                                             {listing.category}
                                         </Badge>
@@ -208,7 +255,8 @@ export default function BookingCreate({ listing, acceptedBookings, today }: Prop
                                                 <span>
                                                     Owner:{' '}
                                                     <span className="font-medium text-foreground">
-                                                        {listing.owner?.name ?? 'Community Member'}
+                                                        {listing.owner?.name ??
+                                                            'Community Member'}
                                                     </span>
                                                 </span>
                                             </p>
@@ -217,7 +265,9 @@ export default function BookingCreate({ listing, acceptedBookings, today }: Prop
                                                 <p className="flex items-center gap-2">
                                                     <MapPin className="size-4 shrink-0" />
                                                     <span>
-                                                        {listing.pickup_location}
+                                                        {
+                                                            listing.pickup_location
+                                                        }
                                                     </span>
                                                 </p>
                                             )}
@@ -228,9 +278,12 @@ export default function BookingCreate({ listing, acceptedBookings, today }: Prop
                                                 Daily Rental Rate
                                             </span>
                                             <p className="mt-1 text-2xl font-extrabold text-foreground">
-                                                {formatPeso(listing.price_per_day,)}
+                                                {formatPeso(
+                                                    listing.price_per_day,
+                                                )}
                                                 <span className="text-sm font-normal text-muted-foreground">
-                                                    {' '} / day
+                                                    {' '}
+                                                    / day
                                                 </span>
                                             </p>
                                         </div>
@@ -241,7 +294,8 @@ export default function BookingCreate({ listing, acceptedBookings, today }: Prop
                             <div className="lg:col-span-7">
                                 <form
                                     onSubmit={handleSubmit}
-                                    className="space-y-6 rounded-xl border border-border bg-card p-6 shadow-xs">
+                                    className="space-y-6 rounded-xl border border-border bg-card p-6 shadow-xs"
+                                >
                                     <div className="flex items-center gap-2 border-b border-border pb-4">
                                         <CalendarDays className="size-5 text-primary" />
                                         <div>
@@ -249,7 +303,8 @@ export default function BookingCreate({ listing, acceptedBookings, today }: Prop
                                                 Rental Dates
                                             </h2>
                                             <p className="text-xs text-muted-foreground">
-                                                Both start and end dates are counted inclusively.
+                                                Both start and end dates are
+                                                counted inclusively.
                                             </p>
                                         </div>
                                     </div>
@@ -259,23 +314,48 @@ export default function BookingCreate({ listing, acceptedBookings, today }: Prop
                                             <Label htmlFor="start_date">
                                                 Start Date
                                             </Label>
-                                            <Popover open={startCalendarOpen} onOpenChange={setStartCalendarOpen}>
+                                            <Popover
+                                                open={startCalendarOpen}
+                                                onOpenChange={
+                                                    setStartCalendarOpen
+                                                }
+                                            >
                                                 <PopoverTrigger asChild>
                                                     <Button
                                                         type="button"
                                                         variant="outline"
-                                                        className="w-full justify-start text-left font-normal">
+                                                        className="w-full justify-start text-left font-normal"
+                                                    >
                                                         <CalendarDays className="mr-2 size-4" />
-                                                        {data.start_date ? formatDisplayDate(data.start_date) : 'Select start date'}
+                                                        {data.start_date
+                                                            ? formatDisplayDate(
+                                                                  data.start_date,
+                                                              )
+                                                            : 'Select start date'}
                                                     </Button>
                                                 </PopoverTrigger>
 
-                                                <PopoverContent align="start" className="w-auto p-0">
+                                                <PopoverContent
+                                                    align="start"
+                                                    className="w-auto p-0"
+                                                >
                                                     <Calendar
-                                                        selected={data.start_date ? parseDateString(data.start_date) : undefined}
-                                                        onSelect={handleStartDateSelect}
-                                                        disabled={isStartDateDisabled}
-                                                        defaultMonth={parseDateString(minDate)}
+                                                        selected={
+                                                            data.start_date
+                                                                ? parseDateString(
+                                                                      data.start_date,
+                                                                  )
+                                                                : undefined
+                                                        }
+                                                        onSelect={
+                                                            handleStartDateSelect
+                                                        }
+                                                        disabled={
+                                                            isStartDateDisabled
+                                                        }
+                                                        defaultMonth={parseDateString(
+                                                            minDate,
+                                                        )}
                                                     />
                                                 </PopoverContent>
                                             </Popover>
@@ -285,7 +365,8 @@ export default function BookingCreate({ listing, acceptedBookings, today }: Prop
                                             {!errors.start_date &&
                                                 isPastStartDate && (
                                                     <p className="text-sm text-destructive">
-                                                        The start date cannot be in the past.
+                                                        The start date cannot be
+                                                        in the past.
                                                     </p>
                                                 )}
                                         </div>
@@ -294,24 +375,57 @@ export default function BookingCreate({ listing, acceptedBookings, today }: Prop
                                             <Label htmlFor="end_date">
                                                 End Date
                                             </Label>
-                                            <Popover open={endCalendarOpen} onOpenChange={setEndCalendarOpen}>
+                                            <Popover
+                                                open={endCalendarOpen}
+                                                onOpenChange={
+                                                    setEndCalendarOpen
+                                                }
+                                            >
                                                 <PopoverTrigger asChild>
                                                     <Button
                                                         type="button"
                                                         variant="outline"
                                                         className="w-full justify-start text-left font-normal"
-                                                        disabled={!data.start_date}>
+                                                        disabled={
+                                                            !data.start_date
+                                                        }
+                                                    >
                                                         <CalendarDays className="mr-2 size-4" />
-                                                        {data.end_date ? formatDisplayDate(data.end_date) : 'Select end date'}
+                                                        {data.end_date
+                                                            ? formatDisplayDate(
+                                                                  data.end_date,
+                                                              )
+                                                            : 'Select end date'}
                                                     </Button>
                                                 </PopoverTrigger>
 
-                                                <PopoverContent align="start" className="w-auto p-0">
+                                                <PopoverContent
+                                                    align="start"
+                                                    className="w-auto p-0"
+                                                >
                                                     <Calendar
-                                                        selected={data.end_date ? parseDateString(data.end_date) : undefined}
-                                                        onSelect={handleEndDateSelect}
-                                                        disabled={isEndDateDisabled}
-                                                        defaultMonth={data.start_date ? parseDateString(data.start_date) : parseDateString(minDate)}
+                                                        selected={
+                                                            data.end_date
+                                                                ? parseDateString(
+                                                                      data.end_date,
+                                                                  )
+                                                                : undefined
+                                                        }
+                                                        onSelect={
+                                                            handleEndDateSelect
+                                                        }
+                                                        disabled={
+                                                            isEndDateDisabled
+                                                        }
+                                                        defaultMonth={
+                                                            data.start_date
+                                                                ? parseDateString(
+                                                                      data.start_date,
+                                                                  )
+                                                                : parseDateString(
+                                                                      minDate,
+                                                                  )
+                                                        }
                                                     />
                                                 </PopoverContent>
                                             </Popover>
@@ -321,7 +435,8 @@ export default function BookingCreate({ listing, acceptedBookings, today }: Prop
                                             {!errors.end_date &&
                                                 isEndBeforeStart && (
                                                     <p className="text-sm text-destructive">
-                                                        The end date must be on or after the start date.
+                                                        The end date must be on
+                                                        or after the start date.
                                                     </p>
                                                 )}
                                         </div>
@@ -336,10 +451,18 @@ export default function BookingCreate({ listing, acceptedBookings, today }: Prop
                                             <div className="mt-3 space-y-2">
                                                 <div className="flex items-center justify-between text-sm text-muted-foreground">
                                                     <span>
-                                                        {formatPeso(listing.price_per_day,)}{' '}× {estimate.days}{' '} {estimate.days === 1 ? 'rental day' : 'rental days'}
+                                                        {formatPeso(
+                                                            listing.price_per_day,
+                                                        )}{' '}
+                                                        × {estimate.days}{' '}
+                                                        {estimate.days === 1
+                                                            ? 'rental day'
+                                                            : 'rental days'}
                                                     </span>
                                                     <span className="font-medium text-foreground">
-                                                        {formatPeso(estimate.total,)}
+                                                        {formatPeso(
+                                                            estimate.total,
+                                                        )}
                                                     </span>
                                                 </div>
 
@@ -348,13 +471,18 @@ export default function BookingCreate({ listing, acceptedBookings, today }: Prop
                                                         Total
                                                     </span>
                                                     <span className="text-2xl font-extrabold text-foreground">
-                                                        {formatPeso(estimate.total,)}
+                                                        {formatPeso(
+                                                            estimate.total,
+                                                        )}
                                                     </span>
                                                 </div>
                                             </div>
                                         ) : (
                                             <p className="mt-2 text-sm text-muted-foreground">
-                                                {isPastStartDate || isEndBeforeStart ? 'Adjust your selected dates to view the rental total.' : 'Select a start and end date to see the total rental price.'}
+                                                {isPastStartDate ||
+                                                isEndBeforeStart
+                                                    ? 'Adjust your selected dates to view the rental total.'
+                                                    : 'Select a start and end date to see the total rental price.'}
                                             </p>
                                         )}
                                     </div>
@@ -363,9 +491,15 @@ export default function BookingCreate({ listing, acceptedBookings, today }: Prop
                                         <Button
                                             asChild
                                             variant="outline"
-                                            className={processing ? 'pointer-events-none opacity-50' : ''}>
+                                            className={
+                                                processing
+                                                    ? 'pointer-events-none opacity-50'
+                                                    : ''
+                                            }
+                                        >
                                             <Link
-                                                href={`/listings/${listing.id}`}>
+                                                href={`/listings/${listing.id}`}
+                                            >
                                                 Cancel
                                             </Link>
                                         </Button>
@@ -373,7 +507,8 @@ export default function BookingCreate({ listing, acceptedBookings, today }: Prop
                                         <Button
                                             type="submit"
                                             disabled={processing}
-                                            className="gap-2 hover:cursor-pointer">
+                                            className="gap-2 hover:cursor-pointer"
+                                        >
                                             {processing ? (
                                                 <>
                                                     <Spinner className="size-4" />

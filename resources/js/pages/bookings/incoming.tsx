@@ -5,9 +5,27 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { getManilaTodayDateString } from '@/lib/booking-pricing';
-import { AlertCircle, ArrowLeft, CalendarDays, Camera, Check, ClipboardList, Clock, User, X, } from 'lucide-react';
+import {
+    AlertCircle,
+    ArrowLeft,
+    CalendarDays,
+    Camera,
+    Check,
+    ClipboardList,
+    Clock,
+    User,
+    X,
+} from 'lucide-react';
 
-type BookingStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | 'expired' | 'ongoing' | 'completed' | string;
+type BookingStatus =
+    | 'pending'
+    | 'accepted'
+    | 'declined'
+    | 'cancelled'
+    | 'expired'
+    | 'ongoing'
+    | 'completed'
+    | string;
 
 type IncomingBookingListing = {
     id: number;
@@ -72,15 +90,18 @@ type Props = {
 const STATUS_STYLES: Record<string, { label: string; className: string }> = {
     pending: {
         label: 'Pending',
-        className: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-300',
+        className:
+            'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-300',
     },
     accepted: {
         label: 'Accepted',
-        className: 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-300',
+        className:
+            'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-300',
     },
     declined: {
         label: 'Declined',
-        className: 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300',
+        className:
+            'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300',
     },
     cancelled: {
         label: 'Cancelled',
@@ -92,7 +113,8 @@ const STATUS_STYLES: Record<string, { label: string; className: string }> = {
     },
     completed: {
         label: 'Completed',
-        className: 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-300',
+        className:
+            'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-300',
     },
 };
 
@@ -175,11 +197,31 @@ function getStatusDisplay(status: BookingStatus): {
 
 export default function IncomingBookings({ bookings, today }: Props) {
     const todayManila = today ?? getManilaTodayDateString();
-    const { errors: pageErrors } = usePage<{ errors?: { booking?: string }; }>().props;
-    const [processingBooking, setProcessingBooking] = useState<{ id: number; action: 'accept' | 'decline' | 'owner-cancel' | 'owner-handover' | 'owner-return'; } | null>(null);
-    const [actionError, setActionError] = useState<{ bookingId: number; message: string; } | null>(null);
+    const { errors: pageErrors } = usePage<{ errors?: { booking?: string } }>()
+        .props;
+    const [processingBooking, setProcessingBooking] = useState<{
+        id: number;
+        action:
+            | 'accept'
+            | 'decline'
+            | 'owner-cancel'
+            | 'owner-handover'
+            | 'owner-return';
+    } | null>(null);
+    const [actionError, setActionError] = useState<{
+        bookingId: number;
+        message: string;
+    } | null>(null);
 
-    function handleAction(bookingId: number, action: 'accept' | 'decline' | 'owner-cancel' | 'owner-handover' | 'owner-return') {
+    function handleAction(
+        bookingId: number,
+        action:
+            | 'accept'
+            | 'decline'
+            | 'owner-cancel'
+            | 'owner-handover'
+            | 'owner-return',
+    ) {
         if (processingBooking !== null) {
             return;
         }
@@ -194,7 +236,7 @@ export default function IncomingBookings({ bookings, today }: Props) {
                 preserveScroll: true,
                 onError: (errors) => {
                     if (errors.booking) {
-                        setActionError({ bookingId, message: errors.booking, });
+                        setActionError({ bookingId, message: errors.booking });
                     }
                 },
                 onFinish: () => {
@@ -217,9 +259,7 @@ export default function IncomingBookings({ bookings, today }: Props) {
                             {bookings.total === 1 ? 'booking' : 'bookings'})
                         </span>
                     </h2>
-                    <Heading
-                        title=''
-                    />
+                    <Heading title="" />
 
                     <div>
                         {pageErrors?.booking && !actionError && (
@@ -238,7 +278,9 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                 </h3>
 
                                 <p className="mt-2 max-w-md text-sm text-muted-foreground">
-                                    When renters submit booking requests for your listed equipment, they will appear here.
+                                    When renters submit booking requests for
+                                    your listed equipment, they will appear
+                                    here.
                                 </p>
 
                                 <Button asChild className="mt-6">
@@ -251,32 +293,50 @@ export default function IncomingBookings({ bookings, today }: Props) {
                             <div className="space-y-4">
                                 {bookings.data.map((booking) => {
                                     const listing = booking.listing;
-                                    const statusInfo = getStatusDisplay(booking.status,);
-                                    const requestedOn = formatRequestDate(booking.created_at,);
-                                    const listingNote = !listing ? 'Listing no longer exists' : listing.is_archived ? 'Listing is archived' : listing.status !== 'available' ? 'Listing is currently unavailable' : null;
-                                    const isPending = booking.status === 'pending';
+                                    const statusInfo = getStatusDisplay(
+                                        booking.status,
+                                    );
+                                    const requestedOn = formatRequestDate(
+                                        booking.created_at,
+                                    );
+                                    const listingNote = !listing
+                                        ? 'Listing no longer exists'
+                                        : listing.is_archived
+                                          ? 'Listing is archived'
+                                          : listing.status !== 'available'
+                                            ? 'Listing is currently unavailable'
+                                            : null;
+                                    const isPending =
+                                        booking.status === 'pending';
                                     const isExpiredOrSameDay =
                                         isPending &&
                                         booking.start_date <= todayManila;
                                     const isUnpaid =
                                         !booking.payment_status ||
-                                        ['unpaid', 'pending', 'failed'].includes(
-                                            booking.payment_status,
-                                        );
+                                        [
+                                            'unpaid',
+                                            'pending',
+                                            'failed',
+                                        ].includes(booking.payment_status);
                                     const isConfirmedPaid = Boolean(
                                         booking.payment_status &&
-                                            [
-                                                'paid',
-                                                'held',
-                                                'release_pending',
-                                                'released',
-                                            ].includes(booking.payment_status),
+                                        [
+                                            'paid',
+                                            'held',
+                                            'release_pending',
+                                            'released',
+                                        ].includes(booking.payment_status),
                                     );
-                                    const renterHasConfirmed = Boolean(booking.renter_handover_confirmed_at);
-                                    const ownerHasConfirmed = Boolean(booking.owner_handover_confirmed_at);
+                                    const renterHasConfirmed = Boolean(
+                                        booking.renter_handover_confirmed_at,
+                                    );
+                                    const ownerHasConfirmed = Boolean(
+                                        booking.owner_handover_confirmed_at,
+                                    );
                                     const showHandoverStatus =
                                         booking.status === 'ongoing' ||
-                                        (booking.status === 'accepted' && isConfirmedPaid);
+                                        (booking.status === 'accepted' &&
+                                            isConfirmedPaid);
                                     const canConfirmHandover =
                                         booking.status === 'accepted' &&
                                         isConfirmedPaid &&
@@ -288,37 +348,59 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                         !booking.returned_at;
                                     const isDeadlinePassed = Boolean(
                                         booking.payment_deadline_at &&
-                                            new Date(
-                                                booking.payment_deadline_at,
-                                            ).getTime() <= Date.now(),
+                                        new Date(
+                                            booking.payment_deadline_at,
+                                        ).getTime() <= Date.now(),
                                     );
                                     const canOwnerCancelUnpaid =
                                         booking.status === 'accepted' &&
                                         isUnpaid &&
                                         isDeadlinePassed;
-                                    const isAccepting = processingBooking?.id === booking.id && processingBooking.action === 'accept';
-                                    const isDeclining = processingBooking?.id === booking.id && processingBooking.action === 'decline';
-                                    const isOwnerCancelling = processingBooking?.id === booking.id && processingBooking.action === 'owner-cancel';
-                                    const isOwnerConfirmingHandover = processingBooking?.id === booking.id && processingBooking.action === 'owner-handover';
-                                    const isOwnerConfirmingReturn = processingBooking?.id === booking.id && processingBooking.action === 'owner-return';
-                                    const isAnyProcessing = processingBooking !== null;
-                                    const cardError = actionError?.bookingId === booking.id ? actionError.message : null;
+                                    const isAccepting =
+                                        processingBooking?.id === booking.id &&
+                                        processingBooking.action === 'accept';
+                                    const isDeclining =
+                                        processingBooking?.id === booking.id &&
+                                        processingBooking.action === 'decline';
+                                    const isOwnerCancelling =
+                                        processingBooking?.id === booking.id &&
+                                        processingBooking.action ===
+                                            'owner-cancel';
+                                    const isOwnerConfirmingHandover =
+                                        processingBooking?.id === booking.id &&
+                                        processingBooking.action ===
+                                            'owner-handover';
+                                    const isOwnerConfirmingReturn =
+                                        processingBooking?.id === booking.id &&
+                                        processingBooking.action ===
+                                            'owner-return';
+                                    const isAnyProcessing =
+                                        processingBooking !== null;
+                                    const cardError =
+                                        actionError?.bookingId === booking.id
+                                            ? actionError.message
+                                            : null;
 
                                     return (
                                         <div
                                             key={booking.id}
-                                            className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+                                            className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between"
+                                        >
                                             <div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row sm:items-center">
-                                                {listing && !listing.is_archived ? (
+                                                {listing &&
+                                                !listing.is_archived ? (
                                                     <Link
                                                         href={`/listings/${listing.id}`}
-                                                        target='blank'
+                                                        target="blank"
                                                         aria-label={`View ${listing.title}`}
-                                                        className="group relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-lg border border-border bg-muted focus:ring-2 focus:ring-primary focus:outline-none sm:h-24 sm:w-32">
+                                                        className="group relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-lg border border-border bg-muted focus:ring-2 focus:ring-primary focus:outline-none sm:h-24 sm:w-32"
+                                                    >
                                                         {listing.thumbnail ? (
                                                             <img
                                                                 src={`/storage/${listing.thumbnail}`}
-                                                                alt={listing.title}
+                                                                alt={
+                                                                    listing.title
+                                                                }
                                                                 className="size-full object-cover transition-transform duration-200 group-hover:scale-105"
                                                             />
                                                         ) : (
@@ -332,7 +414,9 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                         {listing?.thumbnail ? (
                                                             <img
                                                                 src={`/storage/${listing.thumbnail}`}
-                                                                alt={listing.title}
+                                                                alt={
+                                                                    listing.title
+                                                                }
                                                                 className={`size-full object-cover ${listing.is_archived ? 'grayscale-[35%]' : ''}`}
                                                             />
                                                         ) : (
@@ -346,19 +430,24 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                 <div className="min-w-0 flex-1 space-y-2">
                                                     <div className="flex flex-wrap items-center gap-2">
                                                         <h3 className="truncate text-base font-semibold text-foreground">
-                                                            {listing?.title ?? 'Unavailable Listing'}
+                                                            {listing?.title ??
+                                                                'Unavailable Listing'}
                                                         </h3>
 
                                                         <Badge
                                                             variant="outline"
-                                                            className={statusInfo.className}>
+                                                            className={
+                                                                statusInfo.className
+                                                            }
+                                                        >
                                                             {statusInfo.label}
                                                         </Badge>
                                                     </div>
 
                                                     {listing && (
                                                         <p className="text-sm text-muted-foreground">
-                                                            {listing.brand}{' '}{listing.model}
+                                                            {listing.brand}{' '}
+                                                            {listing.model}
                                                         </p>
                                                     )}
 
@@ -368,7 +457,10 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                             <span>
                                                                 Renter:{' '}
                                                                 <span className="font-medium text-foreground">
-                                                                    {booking.renter?.name ?? 'Unknown renter'}
+                                                                    {booking
+                                                                        .renter
+                                                                        ?.name ??
+                                                                        'Unknown renter'}
                                                                 </span>
                                                             </span>
                                                         </span>
@@ -376,7 +468,13 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                         <span className="flex items-center gap-1.5">
                                                             <CalendarDays className="size-3.5 shrink-0" />
                                                             <span>
-                                                                {formatDate(booking.start_date,)}{' '} – {' '}{formatDate(booking.end_date,)}
+                                                                {formatDate(
+                                                                    booking.start_date,
+                                                                )}{' '}
+                                                                –{' '}
+                                                                {formatDate(
+                                                                    booking.end_date,
+                                                                )}
                                                             </span>
                                                         </span>
 
@@ -384,7 +482,10 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                             <span className="flex items-center gap-1.5">
                                                                 <Clock className="size-3.5 shrink-0" />
                                                                 <span>
-                                                                    Requested{' '}{requestedOn}
+                                                                    Requested{' '}
+                                                                    {
+                                                                        requestedOn
+                                                                    }
                                                                 </span>
                                                             </span>
                                                         )}
@@ -412,18 +513,29 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                         <p className="flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-300">
                                                             <AlertCircle className="size-3.5 shrink-0" />
                                                             <span>
-                                                                Accepting this booking request is disabled as its start date is today or has already passed. You may still decline this request.
+                                                                Accepting this
+                                                                booking request
+                                                                is disabled as
+                                                                its start date
+                                                                is today or has
+                                                                already passed.
+                                                                You may still
+                                                                decline this
+                                                                request.
                                                             </span>
                                                         </p>
                                                     )}
 
-                                                    {booking.status === 'accepted' &&
+                                                    {booking.status ===
+                                                        'accepted' &&
                                                         isUnpaid &&
                                                         booking.payment_deadline_at && (
                                                             <p className="flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-300">
                                                                 <Clock className="size-3.5 shrink-0" />
                                                                 <span>
-                                                                    Payment pending · Due{' '}
+                                                                    Payment
+                                                                    pending ·
+                                                                    Due{' '}
                                                                     {formatDeadline(
                                                                         booking.payment_deadline_at,
                                                                     )}{' '}
@@ -432,12 +544,14 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                             </p>
                                                         )}
 
-                                                    {booking.status === 'accepted' &&
+                                                    {booking.status ===
+                                                        'accepted' &&
                                                         isConfirmedPaid && (
                                                             <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                                                                 <Check className="size-3.5 shrink-0" />
                                                                 <span>
-                                                                    Payment confirmed
+                                                                    Payment
+                                                                    confirmed
                                                                 </span>
                                                             </p>
                                                         )}
@@ -445,26 +559,38 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                     {showHandoverStatus && (
                                                         <div className="space-y-1 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs">
                                                             <p className="font-semibold text-foreground">
-                                                                Equipment handover
+                                                                Equipment
+                                                                handover
                                                             </p>
                                                             <p className="text-muted-foreground">
-                                                                Renter: {renterHasConfirmed ? 'Confirmed' : 'Not confirmed'}
+                                                                Renter:{' '}
+                                                                {renterHasConfirmed
+                                                                    ? 'Confirmed'
+                                                                    : 'Not confirmed'}
                                                                 {' · '}
-                                                                Owner: {ownerHasConfirmed ? 'Confirmed' : 'Not confirmed'}
+                                                                Owner:{' '}
+                                                                {ownerHasConfirmed
+                                                                    ? 'Confirmed'
+                                                                    : 'Not confirmed'}
                                                             </p>
                                                             <p className="font-medium text-foreground">
-                                                                {booking.status === 'ongoing'
+                                                                {booking.status ===
+                                                                'ongoing'
                                                                     ? 'Both parties confirmed. The rental is ongoing.'
-                                                                    : renterHasConfirmed !== ownerHasConfirmed
-                                                                        ? ownerHasConfirmed
-                                                                            ? 'You confirmed handover. Waiting for the renter.'
-                                                                            : 'The renter confirmed handover. Please confirm to start the rental.'
-                                                                        : 'Both parties must confirm before the rental can begin.'}
+                                                                    : renterHasConfirmed !==
+                                                                        ownerHasConfirmed
+                                                                      ? ownerHasConfirmed
+                                                                          ? 'You confirmed handover. Waiting for the renter.'
+                                                                          : 'The renter confirmed handover. Please confirm to start the rental.'
+                                                                      : 'Both parties must confirm before the rental can begin.'}
                                                             </p>
                                                         </div>
                                                     )}
 
-                                                    {(booking.status === 'ongoing' || booking.status === 'completed') && (
+                                                    {(booking.status ===
+                                                        'ongoing' ||
+                                                        booking.status ===
+                                                            'completed') && (
                                                         <div className="space-y-1 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs">
                                                             <p className="font-semibold text-foreground">
                                                                 Equipment return
@@ -477,35 +603,62 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                         </div>
                                                     )}
 
-                                                    {booking.status === 'expired' && (
+                                                    {booking.status ===
+                                                        'expired' && (
                                                         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                                                             <AlertCircle className="size-3.5 shrink-0" />
                                                             <span>
-                                                                Payment deadline passed. Dates have been released.
+                                                                Payment deadline
+                                                                passed. Dates
+                                                                have been
+                                                                released.
                                                             </span>
                                                         </p>
                                                     )}
 
                                                     {booking.manual_resolution_payments &&
-                                                        booking.manual_resolution_payments.length > 0 && (
+                                                        booking
+                                                            .manual_resolution_payments
+                                                            .length > 0 && (
                                                             <div
                                                                 role="alert"
                                                                 className="space-y-1 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-200"
                                                             >
                                                                 <p className="font-semibold">
-                                                                    Payment requires manual resolution
+                                                                    Payment
+                                                                    requires
+                                                                    manual
+                                                                    resolution
                                                                 </p>
                                                                 <p>
-                                                                    A successful payment for booking #{booking.id} was recorded after the booking was no longer payable. It has not been reactivated and requires manual resolution.
+                                                                    A successful
+                                                                    payment for
+                                                                    booking #
+                                                                    {booking.id}{' '}
+                                                                    was recorded
+                                                                    after the
+                                                                    booking was
+                                                                    no longer
+                                                                    payable. It
+                                                                    has not been
+                                                                    reactivated
+                                                                    and requires
+                                                                    manual
+                                                                    resolution.
                                                                 </p>
                                                                 <p>
-                                                                    Payment record(s):{' '}
+                                                                    Payment
+                                                                    record(s):{' '}
                                                                     {booking.manual_resolution_payments
                                                                         .map(
-                                                                            (payment) =>
+                                                                            (
+                                                                                payment,
+                                                                            ) =>
                                                                                 `#${payment.id} (${payment.currency} ${formatPrice(payment.amount)})`,
                                                                         )
-                                                                        .join(', ')}
+                                                                        .join(
+                                                                            ', ',
+                                                                        )}
                                                                 </p>
                                                             </div>
                                                         )}
@@ -515,10 +668,17 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                             <div className="flex shrink-0 flex-col gap-3 border-t border-border pt-3 sm:items-end sm:border-t-0 sm:pt-0">
                                                 <div className="flex items-baseline justify-between gap-2 sm:block sm:space-y-0.5 sm:text-right">
                                                     <p className="text-xs text-muted-foreground">
-                                                        ₱{formatPrice(booking.daily_rate,)}{' '} / day
+                                                        ₱
+                                                        {formatPrice(
+                                                            booking.daily_rate,
+                                                        )}{' '}
+                                                        / day
                                                     </p>
                                                     <p className="text-base font-bold text-foreground">
-                                                        Total: ₱{formatPrice(booking.total_price,)}
+                                                        Total: ₱
+                                                        {formatPrice(
+                                                            booking.total_price,
+                                                        )}
                                                     </p>
                                                 </div>
 
@@ -526,7 +686,9 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                     <Button
                                                         type="button"
                                                         size="sm"
-                                                        disabled={isAnyProcessing}
+                                                        disabled={
+                                                            isAnyProcessing
+                                                        }
                                                         onClick={() =>
                                                             handleAction(
                                                                 booking.id,
@@ -538,10 +700,16 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                         {isOwnerConfirmingHandover ? (
                                                             <>
                                                                 <Spinner className="size-3.5" />
-                                                                <span>Confirming…</span>
+                                                                <span>
+                                                                    Confirming…
+                                                                </span>
                                                             </>
                                                         ) : (
-                                                            <span>Confirm Equipment Handover</span>
+                                                            <span>
+                                                                Confirm
+                                                                Equipment
+                                                                Handover
+                                                            </span>
                                                         )}
                                                     </Button>
                                                 )}
@@ -550,7 +718,9 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                     <Button
                                                         type="button"
                                                         size="sm"
-                                                        disabled={isAnyProcessing}
+                                                        disabled={
+                                                            isAnyProcessing
+                                                        }
                                                         onClick={() =>
                                                             handleAction(
                                                                 booking.id,
@@ -562,10 +732,15 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                         {isOwnerConfirmingReturn ? (
                                                             <>
                                                                 <Spinner className="size-3.5" />
-                                                                <span>Confirming…</span>
+                                                                <span>
+                                                                    Confirming…
+                                                                </span>
                                                             </>
                                                         ) : (
-                                                            <span>Confirm Equipment Return</span>
+                                                            <span>
+                                                                Confirm
+                                                                Equipment Return
+                                                            </span>
                                                         )}
                                                     </Button>
                                                 )}
@@ -575,7 +750,9 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                         type="button"
                                                         variant="outline"
                                                         size="sm"
-                                                        disabled={isAnyProcessing}
+                                                        disabled={
+                                                            isAnyProcessing
+                                                        }
                                                         onClick={() =>
                                                             handleAction(
                                                                 booking.id,
@@ -595,7 +772,8 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                             <>
                                                                 <X className="size-3.5" />
                                                                 <span>
-                                                                    Cancel Unpaid
+                                                                    Cancel
+                                                                    Unpaid
                                                                 </span>
                                                             </>
                                                         )}
@@ -608,9 +786,17 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                             <Button
                                                                 type="button"
                                                                 size="sm"
-                                                                disabled={isAnyProcessing}
-                                                                onClick={() => handleAction(booking.id, 'accept',)}
-                                                                className="flex-1 gap-1.5 bg-emerald-600 text-white hover:cursor-pointer hover:bg-emerald-700 sm:flex-initial">
+                                                                disabled={
+                                                                    isAnyProcessing
+                                                                }
+                                                                onClick={() =>
+                                                                    handleAction(
+                                                                        booking.id,
+                                                                        'accept',
+                                                                    )
+                                                                }
+                                                                className="flex-1 gap-1.5 bg-emerald-600 text-white hover:cursor-pointer hover:bg-emerald-700 sm:flex-initial"
+                                                            >
                                                                 {isAccepting ? (
                                                                     <>
                                                                         <Spinner className="size-3.5" />
@@ -633,9 +819,17 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                             type="button"
                                                             variant="outline"
                                                             size="sm"
-                                                            disabled={isAnyProcessing}
-                                                            onClick={() => handleAction(booking.id, 'decline',)}
-                                                            className="flex-1 gap-1.5 text-destructive hover:cursor-pointer hover:bg-destructive/10 hover:text-destructive sm:flex-initial">
+                                                            disabled={
+                                                                isAnyProcessing
+                                                            }
+                                                            onClick={() =>
+                                                                handleAction(
+                                                                    booking.id,
+                                                                    'decline',
+                                                                )
+                                                            }
+                                                            className="flex-1 gap-1.5 text-destructive hover:cursor-pointer hover:bg-destructive/10 hover:text-destructive sm:flex-initial"
+                                                        >
                                                             {isDeclining ? (
                                                                 <>
                                                                     <Spinner className="size-3.5" />
@@ -680,29 +874,35 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                         </span>
                                     )}
 
-                                    {bookings.links.slice(1, -1).map((link, index) =>
-                                        link.url ? (
-                                            <Link
-                                                key={`${link.label}-${index}`}
-                                                href={link.url}
-                                                aria-current={link.active ? 'page' : undefined}
-                                                className={`inline-flex size-9 items-center justify-center rounded-md border text-sm transition-colors ${
-                                                    link.active
-                                                        ? 'border-primary bg-primary text-primary-foreground'
-                                                        : 'border-border text-foreground hover:bg-muted'
-                                                }`}
-                                            >
-                                                {link.label}
-                                            </Link>
-                                        ) : (
-                                            <span
-                                                key={`${link.label}-${index}`}
-                                                className="inline-flex size-9 items-center justify-center text-sm text-muted-foreground"
-                                            >
-                                                {link.label}
-                                            </span>
-                                        ),
-                                    )}
+                                    {bookings.links
+                                        .slice(1, -1)
+                                        .map((link, index) =>
+                                            link.url ? (
+                                                <Link
+                                                    key={`${link.label}-${index}`}
+                                                    href={link.url}
+                                                    aria-current={
+                                                        link.active
+                                                            ? 'page'
+                                                            : undefined
+                                                    }
+                                                    className={`inline-flex size-9 items-center justify-center rounded-md border text-sm transition-colors ${
+                                                        link.active
+                                                            ? 'border-primary bg-primary text-primary-foreground'
+                                                            : 'border-border text-foreground hover:bg-muted'
+                                                    }`}
+                                                >
+                                                    {link.label}
+                                                </Link>
+                                            ) : (
+                                                <span
+                                                    key={`${link.label}-${index}`}
+                                                    className="inline-flex size-9 items-center justify-center text-sm text-muted-foreground"
+                                                >
+                                                    {link.label}
+                                                </span>
+                                            ),
+                                        )}
 
                                     {bookings.next_page_url ? (
                                         <Link

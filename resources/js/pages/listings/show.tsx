@@ -2,8 +2,18 @@ import { Head, Link, usePage, router } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Camera, User, MapPin, Heart, MessageCircle, CalendarDays, ChevronLeft, ChevronRight, Expand, } from 'lucide-react';
-import { Dialog, DialogContent, DialogTitle, } from '@/components/ui/dialog';
+import {
+    Camera,
+    User,
+    MapPin,
+    Heart,
+    MessageCircle,
+    CalendarDays,
+    ChevronLeft,
+    ChevronRight,
+    Expand,
+} from 'lucide-react';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 type ListingImage = {
     id: number;
     listing_id: number;
@@ -45,21 +55,31 @@ export default function ListingShow({
     isOwner = false,
     canRequestRent = false,
 }: Props) {
-    const { auth } = usePage<{ auth: { user: { id: number; name: string } | null }; }>().props;
+    const { auth } = usePage<{
+        auth: { user: { id: number; name: string } | null };
+    }>().props;
     const [selectedImageIndex, setSelectedImageIndex] = useState(0);
     const [isLightboxOpen, setIsLightboxOpen] = useState(false);
     const hasImages = Boolean(listing.images && listing.images.length > 0);
-    const hasMultipleImages = Boolean(listing.images && listing.images.length > 1);
-    const currentImage = hasImages ? listing.images[selectedImageIndex] ?? listing.images[0] : null;
+    const hasMultipleImages = Boolean(
+        listing.images && listing.images.length > 1,
+    );
+    const currentImage = hasImages
+        ? (listing.images[selectedImageIndex] ?? listing.images[0])
+        : null;
 
     function showPrevImage() {
         if (!hasMultipleImages) return;
-        setSelectedImageIndex((prev) => prev === 0 ? listing.images.length - 1 : prev - 1,);
+        setSelectedImageIndex((prev) =>
+            prev === 0 ? listing.images.length - 1 : prev - 1,
+        );
     }
 
     function showNextImage() {
         if (!hasMultipleImages) return;
-        setSelectedImageIndex((prev) => prev === listing.images.length - 1 ? 0 : prev + 1,);
+        setSelectedImageIndex((prev) =>
+            prev === listing.images.length - 1 ? 0 : prev + 1,
+        );
     }
 
     const [favorited, setFavorited] = useState(isFavorited);
@@ -71,10 +91,9 @@ export default function ListingShow({
         if (!canRequestRent || isRequestingRent) return;
 
         setIsRequestingRent(true);
-        router.visit(
-            `/listings/${listing.id}/bookings/create`,
-            { onFinish: () => setIsRequestingRent(false), },
-        );
+        router.visit(`/listings/${listing.id}/bookings/create`, {
+            onFinish: () => setIsRequestingRent(false),
+        });
     }
     useEffect(() => {
         setFavorited(isFavorited);
@@ -84,7 +103,8 @@ export default function ListingShow({
         if (!auth.user || isOwner || isStartingConversation) return;
 
         setIsStartingConversation(true);
-        router.post(`/listings/${listing.id}/messages`,
+        router.post(
+            `/listings/${listing.id}/messages`,
             {},
             {
                 onFinish: () => setIsStartingConversation(false),
@@ -114,7 +134,9 @@ export default function ListingShow({
             );
         }
     }
-    const formattedPrice = Number(listing.price_per_day).toLocaleString('en-PH',);
+    const formattedPrice = Number(listing.price_per_day).toLocaleString(
+        'en-PH',
+    );
     const isAvailable = listing.status === 'available';
 
     return (
@@ -131,7 +153,8 @@ export default function ListingShow({
                                         type="button"
                                         onClick={() => setIsLightboxOpen(true)}
                                         className="relative h-full w-full cursor-zoom-in focus:outline-none"
-                                        aria-label="Open full-screen photo viewer">
+                                        aria-label="Open full-screen photo viewer"
+                                    >
                                         <img
                                             src={`/storage/${currentImage.image_path}`}
                                             alt={listing.title}
@@ -161,7 +184,8 @@ export default function ListingShow({
                                             onClick={() =>
                                                 setSelectedImageIndex(index)
                                             }
-                                            className={`relative size-20 shrink-0 overflow-hidden rounded-lg border-2 transition-all hover:opacity-90 ${selectedImageIndex === index ? 'border-primary ring-2 ring-primary/20' : 'border-border'}`}>
+                                            className={`relative size-20 shrink-0 overflow-hidden rounded-lg border-2 transition-all hover:opacity-90 ${selectedImageIndex === index ? 'border-primary ring-2 ring-primary/20' : 'border-border'}`}
+                                        >
                                             <img
                                                 src={`/storage/${img.image_path}`}
                                                 alt={`${listing.title} thumbnail ${index + 1}`}
@@ -188,9 +212,20 @@ export default function ListingShow({
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <Badge
-                                        variant={isAvailable ? 'default' : 'secondary'}
-                                        className={isAvailable ? 'bg-emerald-600 text-white hover:bg-emerald-600' : ''}>
-                                        {isAvailable ? 'Available for Rent' : 'Unavailable'}
+                                        variant={
+                                            isAvailable
+                                                ? 'default'
+                                                : 'secondary'
+                                        }
+                                        className={
+                                            isAvailable
+                                                ? 'bg-emerald-600 text-white hover:bg-emerald-600'
+                                                : ''
+                                        }
+                                    >
+                                        {isAvailable
+                                            ? 'Available for Rent'
+                                            : 'Unavailable'}
                                     </Badge>
                                 </div>
 
@@ -203,7 +238,8 @@ export default function ListingShow({
                                         asChild
                                         variant="outline"
                                         size="sm"
-                                        className="gap-1.5 hover:cursor-pointer">
+                                        className="gap-1.5 hover:cursor-pointer"
+                                    >
                                         <Link href="/login">
                                             <Heart className="size-4" />
                                             <span>Save to Favorites</span>
@@ -215,12 +251,15 @@ export default function ListingShow({
                                         size="sm"
                                         disabled={isToggling}
                                         onClick={handleToggleFavorite}
-                                        className={`gap-1.5 hover:cursor-pointer ${favorited ? 'border-red-200 bg-red-50/60 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-400' : 'text-foreground hover:text-red-600'}`}>
+                                        className={`gap-1.5 hover:cursor-pointer ${favorited ? 'border-red-200 bg-red-50/60 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-400' : 'text-foreground hover:text-red-600'}`}
+                                    >
                                         <Heart
                                             className={`size-4 ${favorited ? 'fill-red-500 text-red-500' : ''}`}
                                         />
                                         <span>
-                                            {favorited ? 'Favorite' : 'Save to Favorites'}
+                                            {favorited
+                                                ? 'Favorite'
+                                                : 'Save to Favorites'}
                                         </span>
                                     </Button>
                                 )}
@@ -323,16 +362,22 @@ export default function ListingShow({
 
                             {!isOwner && (
                                 <div className="mt-5 space-y-3 border-t border-border pt-4">
-                                    {isAvailable && !listing.archived_at && !canRequestRent && (
-                                        <p className="rounded-lg border border-border bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-                                            You must have a two-way conversation with the owner about this listing before you can submit a rental request.
-                                        </p>
-                                    )}
+                                    {isAvailable &&
+                                        !listing.archived_at &&
+                                        !canRequestRent && (
+                                            <p className="rounded-lg border border-border bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+                                                You must have a two-way
+                                                conversation with the owner
+                                                about this listing before you
+                                                can submit a rental request.
+                                            </p>
+                                        )}
                                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                         {!auth.user ? (
                                             <Button
                                                 asChild
-                                                className="w-full gap-2 hover:cursor-pointer">
+                                                className="w-full gap-2 hover:cursor-pointer"
+                                            >
                                                 <Link href="/login">
                                                     <MessageCircle className="size-4" />
                                                     <span>Message Owner</span>
@@ -341,9 +386,14 @@ export default function ListingShow({
                                         ) : (
                                             <Button
                                                 type="button"
-                                                disabled={isStartingConversation}
-                                                onClick={handleStartConversation}
-                                                className="w-full gap-2 hover:cursor-pointer">
+                                                disabled={
+                                                    isStartingConversation
+                                                }
+                                                onClick={
+                                                    handleStartConversation
+                                                }
+                                                className="w-full gap-2 hover:cursor-pointer"
+                                            >
                                                 <>
                                                     <MessageCircle className="size-4" />
                                                     <span>Message Owner</span>
@@ -355,16 +405,23 @@ export default function ListingShow({
                                                 type="button"
                                                 variant="secondary"
                                                 disabled
-                                                className="w-full gap-2">
+                                                className="w-full gap-2"
+                                            >
                                                 <CalendarDays className="size-4" />
-                                                <span>Unavailable for Rent</span>
+                                                <span>
+                                                    Unavailable for Rent
+                                                </span>
                                             </Button>
                                         ) : (
                                             <Button
                                                 type="button"
-                                                disabled={!canRequestRent || isRequestingRent}
+                                                disabled={
+                                                    !canRequestRent ||
+                                                    isRequestingRent
+                                                }
                                                 onClick={handleRequestToRent}
-                                                className={`w-full gap-2 ${canRequestRent ? 'hover:cursor-pointer' : ''}`}>
+                                                className={`w-full gap-2 ${canRequestRent ? 'hover:cursor-pointer' : ''}`}
+                                            >
                                                 <CalendarDays className="size-4" />
                                                 <span>Request to Rent</span>
                                             </Button>
@@ -399,7 +456,8 @@ export default function ListingShow({
                                         size="icon"
                                         onClick={showPrevImage}
                                         aria-label="Previous photo"
-                                        className="absolute left-3 rounded-full shadow-md">
+                                        className="absolute left-3 rounded-full shadow-md"
+                                    >
                                         <ChevronLeft className="size-5" />
                                     </Button>
 
@@ -409,12 +467,14 @@ export default function ListingShow({
                                         size="icon"
                                         onClick={showNextImage}
                                         aria-label="Next photo"
-                                        className="absolute right-3 rounded-full shadow-md">
+                                        className="absolute right-3 rounded-full shadow-md"
+                                    >
                                         <ChevronRight className="size-5" />
                                     </Button>
 
                                     <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-background/85 px-3 py-1 text-xs font-medium text-foreground shadow-sm backdrop-blur">
-                                        {selectedImageIndex + 1} / {listing.images.length}
+                                        {selectedImageIndex + 1} /{' '}
+                                        {listing.images.length}
                                     </div>
                                 </>
                             )}
