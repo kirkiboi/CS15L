@@ -86,9 +86,13 @@ export function SiteHeader() {
             <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
                 <Link
                     href="/"
-                    className="text-xl font-bold tracking-tight text-foreground"
+                    className="flex items-center"
                 >
-                    LetMeSee
+                    <img
+                        src="/lms_logo.png"
+                        alt="LetMeSee"
+                        className="size-8 object-contain"
+                    />
                 </Link>
 
                 <nav className="flex items-center gap-3">
