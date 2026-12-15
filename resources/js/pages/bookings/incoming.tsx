@@ -24,6 +24,12 @@ type BookingRenter = {
     name: string;
 };
 
+type ManualResolutionPayment = {
+    id: number;
+    amount: string | number;
+    currency: string;
+};
+
 type IncomingBookingItem = {
     id: number;
     start_date: string;
@@ -37,6 +43,7 @@ type IncomingBookingItem = {
     owner_handover_confirmed_at?: string | null;
     returned_at?: string | null;
     created_at?: string | null;
+    manual_resolution_payments?: ManualResolutionPayment[];
     renter: BookingRenter | null;
     listing: IncomingBookingListing | null;
 };
@@ -186,19 +193,6 @@ export default function IncomingBookings({ bookings, today }: Props) {
             <Head title="LetMeSee" />
 
             <main className="mx-auto max-w-6xl px-4 py-8">
-                <div className="mb-6">
-                    <Button
-                        asChild
-                        variant="outline"
-                        size="sm"
-                        className="gap-2">
-                        <Link href="/">
-                            <ArrowLeft className="size-4" />
-                            Back to Browse
-                        </Link>
-                    </Button>
-                </div>
-
                 <div className="space-y-8">
                     <h2 className="mb-4 text-lg font-semibold text-foreground">
                         Booking Requests
@@ -471,6 +465,30 @@ export default function IncomingBookings({ bookings, today }: Props) {
                                                             </span>
                                                         </p>
                                                     )}
+
+                                                    {booking.manual_resolution_payments &&
+                                                        booking.manual_resolution_payments.length > 0 && (
+                                                            <div
+                                                                role="alert"
+                                                                className="space-y-1 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-200"
+                                                            >
+                                                                <p className="font-semibold">
+                                                                    Payment requires manual resolution
+                                                                </p>
+                                                                <p>
+                                                                    A successful payment for booking #{booking.id} was recorded after the booking was no longer payable. It has not been reactivated and requires manual resolution.
+                                                                </p>
+                                                                <p>
+                                                                    Payment record(s):{' '}
+                                                                    {booking.manual_resolution_payments
+                                                                        .map(
+                                                                            (payment) =>
+                                                                                `#${payment.id} (${payment.currency} ${formatPrice(payment.amount)})`,
+                                                                        )
+                                                                        .join(', ')}
+                                                                </p>
+                                                            </div>
+                                                        )}
                                                 </div>
                                             </div>
 

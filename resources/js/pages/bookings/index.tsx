@@ -25,6 +25,12 @@ type BookingOwner = {
     name: string;
 };
 
+type ManualResolutionPayment = {
+    id: number;
+    amount: string | number;
+    currency: string;
+};
+
 type BookingItem = {
     id: number;
     start_date: string;
@@ -38,6 +44,7 @@ type BookingItem = {
     owner_handover_confirmed_at?: string | null;
     returned_at?: string | null;
     created_at?: string | null;
+    manual_resolution_payments?: ManualResolutionPayment[];
     owner: BookingOwner | null;
     listing: BookingListing | null;
 };
@@ -248,13 +255,13 @@ export default function BookingsIndex({ bookings }: Props) {
             <main className="mx-auto max-w-6xl px-4 py-8">
                 <div className="space-y-8">
                     <Heading
-                        title="My Bookings"
-                        description="View and track all rental booking requests you have submitted."
+                        title=""
+                        description=""
                     />
 
                     <div>
                         <h2 className="mb-4 text-lg font-semibold text-foreground">
-                            Submitted Requests ({bookings.length})
+                            Submitted Requests
                         </h2>
                         {pageErrors?.booking && !actionError && (
                             <div className="mb-4 flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
@@ -282,11 +289,13 @@ export default function BookingsIndex({ bookings }: Props) {
                                     const listing = booking.listing;
                                     const statusInfo = getStatusDisplay(booking.status,);
                                     const canViewListing = Boolean(listing?.is_accessible,);
-                                    const canCancel = booking.status === 'pending' || booking.status === 'accepted';
                                     const hasConfirmedPayment = Boolean(
                                         booking.payment_status &&
                                             ['paid', 'held', 'release_pending', 'released'].includes(booking.payment_status),
                                     );
+                                    const canCancel =
+                                        (booking.status === 'pending' || booking.status === 'accepted') &&
+                                        !hasConfirmedPayment;
                                     const renterHasConfirmed = Boolean(booking.renter_handover_confirmed_at);
                                     const ownerHasConfirmed = Boolean(booking.owner_handover_confirmed_at);
                                     const showHandoverStatus =
@@ -393,6 +402,15 @@ export default function BookingsIndex({ bookings }: Props) {
                                                         </p>
                                                     )}
 
+                                                    {booking.status === 'accepted' && hasConfirmedPayment && (
+                                                        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                                            <AlertCircle className="size-3.5 shrink-0" />
+                                                            <span>
+                                                                Payment confirmed. This booking can no longer be cancelled.
+                                                            </span>
+                                                        </p>
+                                                    )}
+
                                                     {booking.status === 'accepted' &&
                                                         (!booking.payment_status ||
                                                             ['unpaid', 'pending', 'failed'].includes(
@@ -434,6 +452,30 @@ export default function BookingsIndex({ bookings }: Props) {
                                                             </span>
                                                         </p>
                                                     )}
+
+                                                    {booking.manual_resolution_payments &&
+                                                        booking.manual_resolution_payments.length > 0 && (
+                                                            <div
+                                                                role="alert"
+                                                                className="space-y-1 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-200"
+                                                            >
+                                                                <p className="font-semibold">
+                                                                    Payment requires manual resolution
+                                                                </p>
+                                                                <p>
+                                                                    A successful payment for booking #{booking.id} was recorded after the booking was no longer payable. It has not been reactivated and requires manual resolution.
+                                                                </p>
+                                                                <p>
+                                                                    Payment record(s):{' '}
+                                                                    {booking.manual_resolution_payments
+                                                                        .map(
+                                                                            (payment) =>
+                                                                                `#${payment.id} (${payment.currency} ${formatPrice(payment.amount)})`,
+                                                                        )
+                                                                        .join(', ')}
+                                                                </p>
+                                                            </div>
+                                                        )}
 
                                                     {showHandoverStatus && (
                                                         <div className="space-y-1 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs">
