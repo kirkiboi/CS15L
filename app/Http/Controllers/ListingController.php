@@ -13,17 +13,39 @@ use Inertia\Response;
 
 class ListingController extends Controller
 {
-    public function browse(): Response
+    public function browse(Request $request): Response
     {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'location' => ['nullable', 'string', 'max:255'],
+        ]);
+        $search = trim($filters['search'] ?? '');
+        $location = trim($filters['location'] ?? '');
+
         $listings = Listing::query()
             ->whereNull('archived_at')
             ->where('status', 'available')
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('title', 'like', "%{$search}%")
+                        ->orWhere('brand', 'like', "%{$search}%")
+                        ->orWhere('model', 'like', "%{$search}%")
+                        ->orWhere('category', 'like', "%{$search}%");
+                });
+            })
+            ->when($location !== '', function ($query) use ($location) {
+                $query->where('pickup_location', 'like', "%{$location}%");
+            })
             ->with('images')
             ->latest()
-            ->get();
+            ->orderByDesc('id')
+            ->paginate(6)
+            ->withQueryString();
 
         return Inertia::render('browse', [
             'listings' => $listings,
+            'search' => $search,
+            'location' => $location,
         ]);
     }
 
