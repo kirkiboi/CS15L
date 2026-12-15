@@ -282,11 +282,13 @@ export default function BookingsIndex({ bookings }: Props) {
                                     const listing = booking.listing;
                                     const statusInfo = getStatusDisplay(booking.status,);
                                     const canViewListing = Boolean(listing?.is_accessible,);
-                                    const canCancel = booking.status === 'pending' || booking.status === 'accepted';
                                     const hasConfirmedPayment = Boolean(
                                         booking.payment_status &&
                                             ['paid', 'held', 'release_pending', 'released'].includes(booking.payment_status),
                                     );
+                                    const canCancel =
+                                        (booking.status === 'pending' || booking.status === 'accepted') &&
+                                        !hasConfirmedPayment;
                                     const renterHasConfirmed = Boolean(booking.renter_handover_confirmed_at);
                                     const ownerHasConfirmed = Boolean(booking.owner_handover_confirmed_at);
                                     const showHandoverStatus =
@@ -389,6 +391,15 @@ export default function BookingsIndex({ bookings }: Props) {
                                                             <AlertCircle className="size-3.5 shrink-0" />
                                                             <span>
                                                                 {availabilityNote}
+                                                            </span>
+                                                        </p>
+                                                    )}
+
+                                                    {booking.status === 'accepted' && hasConfirmedPayment && (
+                                                        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                                            <AlertCircle className="size-3.5 shrink-0" />
+                                                            <span>
+                                                                Payment confirmed. This booking can no longer be cancelled.
                                                             </span>
                                                         </p>
                                                     )}

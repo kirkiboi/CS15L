@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Booking;
 use App\Models\Listing;
+use App\Models\Payment;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -96,6 +97,45 @@ class BookingCancellationTest extends TestCase
                 ->where('bookings.0.id', $booking->id)
                 ->where('bookings.0.status', Booking::STATUS_CANCELLED)
             );
+    }
+
+    public function test_renter_cannot_cancel_booking_with_a_confirmed_payment(): void
+    {
+        $owner = User::factory()->create();
+        $renter = User::factory()->create();
+        $listing = $this->createListing($owner);
+
+        foreach (Booking::CONFIRMED_PAYMENT_STATUSES as $paymentStatus) {
+            $booking = $this->createBooking($listing, $renter, [
+                'status' => Booking::STATUS_ACCEPTED,
+                'payment_status' => $paymentStatus,
+            ]);
+
+            $payment = null;
+
+            if ($paymentStatus === Booking::PAYMENT_STATUS_PAID) {
+                $payment = Payment::create([
+                    'booking_id' => $booking->id,
+                    'amount' => $booking->total_price,
+                    'status' => Payment::STATUS_PAID,
+                    'paid_at' => now(),
+                ]);
+            }
+
+            $paymentBefore = $payment?->fresh()->getAttributes();
+
+            $this->actingAs($renter)
+                ->post(route('bookings.cancel', $booking))
+                ->assertRedirect(route('bookings.index'))
+                ->assertSessionHasErrors('booking');
+
+            $this->assertSame(Booking::STATUS_ACCEPTED, $booking->fresh()->status);
+            $this->assertSame($paymentStatus, $booking->fresh()->payment_status);
+
+            if ($payment !== null) {
+                $this->assertSame($paymentBefore, $payment->fresh()->getAttributes());
+            }
+        }
     }
 
     public function test_renter_cannot_cancel_another_renters_booking(): void

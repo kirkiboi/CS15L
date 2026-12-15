@@ -414,6 +414,19 @@ class BookingController extends Controller
                 'You are not authorized to cancel this booking.'
             );
 
+            if (! $lockedBooking->isPending() && ! $lockedBooking->isAccepted()) {
+                return 'cannot_cancel';
+            }
+
+            if (
+                $lockedBooking->hasConfirmedPayment()
+                || $lockedBooking->payments()
+                    ->where('status', Payment::STATUS_PAID)
+                    ->exists()
+            ) {
+                return 'payment_confirmed';
+            }
+
             Booking::expireOverdue(bookingId: $lockedBooking->id);
             $lockedBooking->refresh();
 
@@ -432,6 +445,13 @@ class BookingController extends Controller
             return $this->bookingErrorResponse(
                 'bookings.index',
                 'Only pending or accepted bookings can be cancelled.'
+            );
+        }
+
+        if ($result === 'payment_confirmed') {
+            return $this->bookingErrorResponse(
+                'bookings.index',
+                'This booking cannot be cancelled because its payment has been confirmed.'
             );
         }
 
