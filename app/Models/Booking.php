@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\BookingLifecycleNotification;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -251,18 +252,62 @@ class Booking extends Model
                 $query->whereKey($bookingId);
             }
 
-            $ids = $query->lockForUpdate()->pluck('id');
+            $bookings = $query
+                ->with([
+                    'listing:id,title',
+                    'owner:id,name',
+                    'renter:id,name',
+                ])
+                ->lockForUpdate()
+                ->get();
 
-            if ($ids->isEmpty()) {
+            if ($bookings->isEmpty()) {
                 return 0;
             }
 
-            return self::query()
+            $ids = $bookings->modelKeys();
+            $updated = self::query()
                 ->whereIn('id', $ids)
+                ->where('status', self::STATUS_ACCEPTED)
+                ->whereIn('payment_status', self::UNPAID_PAYMENT_STATUSES)
                 ->update([
                     'status' => self::STATUS_EXPIRED,
                     'updated_at' => $now,
                 ]);
+
+            if ($updated === 0) {
+                return 0;
+            }
+
+            $transitionedIds = self::query()
+                ->whereIn('id', $ids)
+                ->where('status', self::STATUS_EXPIRED)
+                ->where('updated_at', $now)
+                ->pluck('id');
+
+            foreach ($bookings->whereIn('id', $transitionedIds) as $booking) {
+                $listingTitle = $booking->listing->title;
+                $message = "The unpaid booking for {$listingTitle} (Booking #{$booking->id}) expired after the payment deadline.";
+
+                $booking->owner->notify(new BookingLifecycleNotification(
+                    BookingLifecycleNotification::TYPE_EXPIRED,
+                    'Booking expired',
+                    $message,
+                    $listingTitle,
+                    $booking->id,
+                    'owner',
+                ));
+                $booking->renter->notify(new BookingLifecycleNotification(
+                    BookingLifecycleNotification::TYPE_EXPIRED,
+                    'Booking expired',
+                    $message,
+                    $listingTitle,
+                    $booking->id,
+                    'renter',
+                ));
+            }
+
+            return $updated;
         });
     }
 }

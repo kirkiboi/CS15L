@@ -5,6 +5,7 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\ListingController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PayMongoWebhookController;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +39,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('listings/{listing}/messages', [ConversationController::class, 'start'])->whereNumber('listing')->name('listings.messages.start');
     Route::get('messages/{conversation}', [ConversationController::class, 'show'])->whereNumber('conversation')->name('messages.show');
     Route::post('messages/{conversation}', [ConversationController::class, 'storeMessage'])->whereNumber('conversation')->middleware('throttle:30,1')->name('messages.store');
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
+    Route::post('notifications/{notification}/open', [NotificationController::class, 'open'])->whereUuid('notification')->name('notifications.open');
     Route::get('my-bookings', [BookingController::class, 'index'])->name('bookings.index');
     Route::get('incoming-bookings', [BookingController::class, 'incoming'])->name('bookings.incoming');
     Route::post('bookings/{booking}/accept', [BookingController::class, 'accept'])->whereNumber('booking')->name('bookings.accept');

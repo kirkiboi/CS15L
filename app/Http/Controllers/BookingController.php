@@ -7,6 +7,7 @@ use App\Models\Listing;
 use App\Models\Payment;
 use App\Models\User;
 use App\Models\WebhookEvent;
+use App\Notifications\BookingLifecycleNotification;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
@@ -252,7 +253,7 @@ class BookingController extends Controller
                 return false;
             }
 
-            Booking::create([
+            $booking = Booking::create([
                 'listing_id' => $lockedListing->id,
                 'owner_id' => $lockedListing->user_id,
                 'renter_id' => $user->id,
@@ -262,6 +263,16 @@ class BookingController extends Controller
                 'total_price' => number_format($totalPriceCents / 100, 2, '.', ''),
                 'status' => Booking::STATUS_PENDING,
             ]);
+
+            $lockedListing->loadMissing('user');
+            $lockedListing->user->notify(new BookingLifecycleNotification(
+                BookingLifecycleNotification::TYPE_REQUESTED,
+                'New rental request',
+                "{$user->name} requested {$lockedListing->title} (Booking #{$booking->id}).",
+                $lockedListing->title,
+                $booking->id,
+                'owner',
+            ));
 
             return true;
         });
@@ -332,10 +343,25 @@ class BookingController extends Controller
                 return 'conflict';
             }
 
-            $lockedBooking->update([
+            $accepted = $lockedBooking->update([
                 'status' => Booking::STATUS_ACCEPTED,
                 'payment_deadline_at' => CarbonImmutable::now(config('app.timezone'))->addHours(12),
             ]);
+
+            if (! $accepted || ! $lockedBooking->isAccepted()) {
+                return 'not_pending';
+            }
+
+            $lockedBooking->loadMissing(['listing', 'renter']);
+            $listingTitle = $lockedBooking->listing->title;
+            $lockedBooking->renter->notify(new BookingLifecycleNotification(
+                BookingLifecycleNotification::TYPE_ACCEPTED,
+                'Booking accepted',
+                "The owner accepted your request for {$listingTitle} (Booking #{$lockedBooking->id}).",
+                $listingTitle,
+                $lockedBooking->id,
+                'renter',
+            ));
 
             return 'accepted';
         });
@@ -389,9 +415,24 @@ class BookingController extends Controller
                 return 'not_pending';
             }
 
-            $lockedBooking->update([
+            $declined = $lockedBooking->update([
                 'status' => Booking::STATUS_DECLINED,
             ]);
+
+            if (! $declined || ! $lockedBooking->isDeclined()) {
+                return 'not_pending';
+            }
+
+            $lockedBooking->loadMissing(['listing', 'renter']);
+            $listingTitle = $lockedBooking->listing->title;
+            $lockedBooking->renter->notify(new BookingLifecycleNotification(
+                BookingLifecycleNotification::TYPE_DECLINED,
+                'Booking declined',
+                "The owner declined your request for {$listingTitle} (Booking #{$lockedBooking->id}).",
+                $listingTitle,
+                $lockedBooking->id,
+                'renter',
+            ));
 
             return 'declined';
         });
@@ -445,9 +486,24 @@ class BookingController extends Controller
                 return 'cannot_cancel';
             }
 
-            $lockedBooking->update([
+            $cancelled = $lockedBooking->update([
                 'status' => Booking::STATUS_CANCELLED,
             ]);
+
+            if (! $cancelled || ! $lockedBooking->isCancelled()) {
+                return 'cannot_cancel';
+            }
+
+            $lockedBooking->loadMissing(['listing', 'owner']);
+            $listingTitle = $lockedBooking->listing->title;
+            $lockedBooking->owner->notify(new BookingLifecycleNotification(
+                BookingLifecycleNotification::TYPE_RENTER_CANCELLED,
+                'Booking cancelled by renter',
+                "The renter cancelled the booking for {$listingTitle} (Booking #{$lockedBooking->id}).",
+                $listingTitle,
+                $lockedBooking->id,
+                'owner',
+            ));
 
             return 'cancelled';
         });
@@ -510,9 +566,24 @@ class BookingController extends Controller
                 return 'before_deadline';
             }
 
-            $lockedBooking->update([
+            $cancelled = $lockedBooking->update([
                 'status' => Booking::STATUS_CANCELLED,
             ]);
+
+            if (! $cancelled || ! $lockedBooking->isCancelled()) {
+                return 'invalid_status';
+            }
+
+            $lockedBooking->loadMissing(['listing', 'renter']);
+            $listingTitle = $lockedBooking->listing->title;
+            $lockedBooking->renter->notify(new BookingLifecycleNotification(
+                BookingLifecycleNotification::TYPE_OWNER_CANCELLED,
+                'Unpaid booking cancelled',
+                "The owner cancelled the unpaid booking for {$listingTitle} (Booking #{$lockedBooking->id}) after the payment deadline.",
+                $listingTitle,
+                $lockedBooking->id,
+                'renter',
+            ));
 
             return 'cancelled';
         });
