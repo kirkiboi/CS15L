@@ -56,7 +56,9 @@ class ListingController extends Controller
             ->whereNull('archived_at')
             ->with('images')
             ->latest()
-            ->get();
+            ->orderByDesc('id')
+            ->paginate(6)
+            ->withQueryString();
 
         $archivedCount = Listing::query()
             ->where('user_id', $request->user()->id)
