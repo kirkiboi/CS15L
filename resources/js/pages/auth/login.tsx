@@ -20,7 +20,6 @@ export default function Login({ status, canResetPassword }: Props) {
     return (
         <>
             <div className="mb-8 flex flex-col items-center text-center">
-                <h1 className="text-3xl font-bold tracking-tight">LetMeSee</h1>
                 <p className="mt-2 text-sm text-muted-foreground">
                     Making sure moments are captured and shared with the world.
                 </p>

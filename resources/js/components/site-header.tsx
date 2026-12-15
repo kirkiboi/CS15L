@@ -11,6 +11,7 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import BrandLogo from '@/components/brand-logo';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -86,9 +87,12 @@ export function SiteHeader() {
             <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
                 <Link
                     href="/"
-                    className="text-xl font-bold tracking-tight text-foreground"
+                    className="flex items-center"
                 >
-                    LetMeSee
+                    <BrandLogo
+                        alt="LetMeSee"
+                        className="h-12 w-auto object-contain"
+                    />
                 </Link>
 
                 <nav className="flex items-center gap-3">
