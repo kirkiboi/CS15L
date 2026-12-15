@@ -428,8 +428,8 @@ class PayMongoWebhookTest extends TestCase
             ->get(route('bookings.incoming'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('bookings.0.status', Booking::STATUS_EXPIRED)
-                ->where('bookings.0.manual_resolution_payments', [[
+                ->where('bookings.data.0.status', Booking::STATUS_EXPIRED)
+                ->where('bookings.data.0.manual_resolution_payments', [[
                     'id' => $payment->id,
                     'amount' => '4500.00',
                     'currency' => Payment::CURRENCY_PHP,
@@ -460,7 +460,7 @@ class PayMongoWebhookTest extends TestCase
             ->get(route('bookings.incoming'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('bookings.0.manual_resolution_payments', [])
+                ->where('bookings.data.0.manual_resolution_payments', [])
             );
     }
 

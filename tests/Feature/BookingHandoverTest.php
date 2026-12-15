@@ -256,8 +256,8 @@ class BookingHandoverTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('bookings/incoming')
-                ->where('bookings.0.renter_handover_confirmed_at', $renterConfirmedAt->toISOString())
-                ->where('bookings.0.owner_handover_confirmed_at', $ownerConfirmedAt->toISOString())
+                ->where('bookings.data.0.renter_handover_confirmed_at', $renterConfirmedAt->toISOString())
+                ->where('bookings.data.0.owner_handover_confirmed_at', $ownerConfirmedAt->toISOString())
             );
     }
 }

@@ -156,11 +156,12 @@ class BookingController extends Controller
             ])
             ->latest()
             ->latest('id')
-            ->get();
-        $manualResolutionPayments = $this->manualResolutionPaymentsForBookings($bookingRecords);
+            ->paginate(6)
+            ->withQueryString();
+        $manualResolutionPayments = $this->manualResolutionPaymentsForBookings($bookingRecords->getCollection());
 
         $bookings = $bookingRecords
-            ->map(function (Booking $booking) use ($manualResolutionPayments): array {
+            ->through(function (Booking $booking) use ($manualResolutionPayments): array {
                 $listing = $booking->listing;
 
                 return [
@@ -191,8 +192,7 @@ class BookingController extends Controller
                         'thumbnail' => $listing->images->first()?->image_path,
                     ] : null,
                 ];
-            })
-            ->values();
+            });
 
         return Inertia::render('bookings/incoming', [
             'bookings' => $bookings,
