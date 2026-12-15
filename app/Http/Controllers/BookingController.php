@@ -95,11 +95,13 @@ class BookingController extends Controller
                 'owner:id,name',
             ])
             ->latest()
-            ->get();
-        $manualResolutionPayments = $this->manualResolutionPaymentsForBookings($bookingRecords);
+            ->latest('id')
+            ->paginate(6)
+            ->withQueryString();
+        $manualResolutionPayments = $this->manualResolutionPaymentsForBookings($bookingRecords->getCollection());
 
         $bookings = $bookingRecords
-            ->map(function (Booking $booking) use ($manualResolutionPayments): array {
+            ->through(function (Booking $booking) use ($manualResolutionPayments): array {
                 $listing = $booking->listing;
                 $isAccessible = $listing !== null
                     && $listing->archived_at === null
@@ -134,8 +136,7 @@ class BookingController extends Controller
                         'thumbnail' => $listing->images->first()?->image_path,
                     ] : null,
                 ];
-            })
-            ->values();
+            });
 
         return Inertia::render('bookings/index', [
             'bookings' => $bookings,
@@ -155,11 +156,12 @@ class BookingController extends Controller
             ])
             ->latest()
             ->latest('id')
-            ->get();
-        $manualResolutionPayments = $this->manualResolutionPaymentsForBookings($bookingRecords);
+            ->paginate(6)
+            ->withQueryString();
+        $manualResolutionPayments = $this->manualResolutionPaymentsForBookings($bookingRecords->getCollection());
 
         $bookings = $bookingRecords
-            ->map(function (Booking $booking) use ($manualResolutionPayments): array {
+            ->through(function (Booking $booking) use ($manualResolutionPayments): array {
                 $listing = $booking->listing;
 
                 return [
@@ -190,8 +192,7 @@ class BookingController extends Controller
                         'thumbnail' => $listing->images->first()?->image_path,
                     ] : null,
                 ];
-            })
-            ->values();
+            });
 
         return Inertia::render('bookings/incoming', [
             'bookings' => $bookings,

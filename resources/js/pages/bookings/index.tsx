@@ -49,8 +49,24 @@ type BookingItem = {
     listing: BookingListing | null;
 };
 
+type PaginationLink = {
+    url: string | null;
+    label: string;
+    active: boolean;
+};
+
+type PaginatedBookings = {
+    data: BookingItem[];
+    total: number;
+    current_page: number;
+    last_page: number;
+    links: PaginationLink[];
+    prev_page_url: string | null;
+    next_page_url: string | null;
+};
+
 type Props = {
-    bookings: BookingItem[];
+    bookings: PaginatedBookings;
 };
 
 const STATUS_STYLES: Record<string, { label: string; className: string }> = {
@@ -262,6 +278,10 @@ export default function BookingsIndex({ bookings }: Props) {
                     <div>
                         <h2 className="mb-4 text-lg font-semibold text-foreground">
                             Submitted Requests
+                            <span className="ml-2 text-sm font-normal text-muted-foreground">
+                                ({bookings.total}{' '}
+                                {bookings.total === 1 ? 'booking' : 'bookings'})
+                            </span>
                         </h2>
                         {pageErrors?.booking && !actionError && (
                             <div className="mb-4 flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
@@ -270,7 +290,7 @@ export default function BookingsIndex({ bookings }: Props) {
                             </div>
                         )}
 
-                        {bookings.length === 0 ? (
+                        {bookings.data.length === 0 ? (
                             <div className="flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-16 text-center">
                                 <CalendarDays className="mb-4 size-12 text-muted-foreground opacity-30" />
                                 <h3 className="text-lg font-semibold text-foreground">
@@ -285,7 +305,7 @@ export default function BookingsIndex({ bookings }: Props) {
                             </div>
                         ) : (
                             <div className="space-y-4">
-                                {bookings.map((booking) => {
+                                {bookings.data.map((booking) => {
                                     const listing = booking.listing;
                                     const statusInfo = getStatusDisplay(booking.status,);
                                     const canViewListing = Boolean(listing?.is_accessible,);
@@ -680,6 +700,65 @@ export default function BookingsIndex({ bookings }: Props) {
                                     );
                                 })}
                             </div>
+                        )}
+
+                        {bookings.last_page > 1 && (
+                            <nav
+                                className="mt-8 flex justify-center"
+                                aria-label="Pagination"
+                            >
+                                <div className="flex items-center gap-1">
+                                    {bookings.prev_page_url ? (
+                                        <Link
+                                            href={bookings.prev_page_url}
+                                            className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm text-foreground transition-colors hover:bg-muted"
+                                        >
+                                            Previous
+                                        </Link>
+                                    ) : (
+                                        <span className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm text-muted-foreground opacity-50">
+                                            Previous
+                                        </span>
+                                    )}
+
+                                    {bookings.links.slice(1, -1).map((link, index) =>
+                                        link.url ? (
+                                            <Link
+                                                key={`${link.label}-${index}`}
+                                                href={link.url}
+                                                aria-current={link.active ? 'page' : undefined}
+                                                className={`inline-flex size-9 items-center justify-center rounded-md border text-sm transition-colors ${
+                                                    link.active
+                                                        ? 'border-primary bg-primary text-primary-foreground'
+                                                        : 'border-border text-foreground hover:bg-muted'
+                                                }`}
+                                            >
+                                                {link.label}
+                                            </Link>
+                                        ) : (
+                                            <span
+                                                key={`${link.label}-${index}`}
+                                                className="inline-flex size-9 items-center justify-center text-sm text-muted-foreground"
+                                            >
+                                                {link.label}
+                                            </span>
+                                        ),
+                                    )}
+
+                                    {bookings.next_page_url ? (
+                                        <Link
+                                            href={bookings.next_page_url}
+                                            className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm text-foreground transition-colors hover:bg-muted"
+                                        >
+                                            Next
+                                        </Link>
+                                    ) : (
+                                        <span className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm text-muted-foreground opacity-50">
+                                            Next
+                                        </span>
+                                    )}
+                                </div>
+                            </nav>
                         )}
                     </div>
                 </div>

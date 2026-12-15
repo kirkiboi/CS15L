@@ -33,17 +33,34 @@ type Favorite = {
     listing: Listing;
 };
 
+type PaginationLink = {
+    url: string | null;
+    label: string;
+    active: boolean;
+};
+
+type PaginatedFavorites = {
+    data: Favorite[];
+    total: number;
+    current_page: number;
+    last_page: number;
+    links: PaginationLink[];
+    prev_page_url: string | null;
+    next_page_url: string | null;
+};
+
 type Props = {
-    favorites: Favorite[];
+    favorites: PaginatedFavorites;
 };
 
 export default function FavoritesPage({ favorites }: Props) {
     const [removingId, setRemovingId] = useState<number | null>(null);
 
-    function handleUnfavorite(listingId: number) {
+    function handleUnfavorite(listingId: number, page: number) {
         if (removingId !== null) return;
         setRemovingId(listingId);
         router.delete(`/listings/${listingId}/favorite`, {
+            data: { page },
             preserveScroll: true,
             onFinish: () => { setRemovingId(null); },
         });
@@ -63,9 +80,13 @@ export default function FavoritesPage({ favorites }: Props) {
                     <div>
                         <h2 className="mb-4 text-lg font-semibold text-foreground">
                             Saved Equipment
+                            <span className="ml-2 text-sm font-normal text-muted-foreground">
+                                ({favorites.total}{' '}
+                                {favorites.total === 1 ? 'favorite' : 'favorites'})
+                            </span>
                         </h2>
 
-                        {favorites.length === 0 ? (
+                        {favorites.data.length === 0 ? (
                             <div className="flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-16 text-center">
                                 <Heart className="mb-4 size-12 text-muted-foreground opacity-30" />
                                 <h3 className="text-lg font-semibold text-foreground">
@@ -81,7 +102,7 @@ export default function FavoritesPage({ favorites }: Props) {
                             </div>
                         ) : (
                             <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3">
-                                {favorites.map(
+                                {favorites.data.map(
                                     ({ id: favoriteId, listing }) => {
                                         const isArchived = Boolean(listing.archived_at,);
                                         const isUnavailable = isArchived || listing.status === 'unavailable';
@@ -163,7 +184,7 @@ export default function FavoritesPage({ favorites }: Props) {
                                                             onClick={(e) => {
                                                                 e.preventDefault();
                                                                 e.stopPropagation();
-                                                                handleUnfavorite(listing.id,);
+                                                                handleUnfavorite(listing.id, favorites.current_page);
                                                             }}
                                                             className="w-full text-red-600 hover:cursor-pointer hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/20">
                                                             {removingId ===
@@ -199,6 +220,65 @@ export default function FavoritesPage({ favorites }: Props) {
                                     },
                                 )}
                             </div>
+                        )}
+
+                        {favorites.last_page > 1 && (
+                            <nav
+                                className="mt-8 flex justify-center"
+                                aria-label="Pagination"
+                            >
+                                <div className="flex items-center gap-1">
+                                    {favorites.prev_page_url ? (
+                                        <Link
+                                            href={favorites.prev_page_url}
+                                            className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm text-foreground transition-colors hover:bg-muted"
+                                        >
+                                            Previous
+                                        </Link>
+                                    ) : (
+                                        <span className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm text-muted-foreground opacity-50">
+                                            Previous
+                                        </span>
+                                    )}
+
+                                    {favorites.links.slice(1, -1).map((link, index) =>
+                                        link.url ? (
+                                            <Link
+                                                key={`${link.label}-${index}`}
+                                                href={link.url}
+                                                aria-current={link.active ? 'page' : undefined}
+                                                className={`inline-flex size-9 items-center justify-center rounded-md border text-sm transition-colors ${
+                                                    link.active
+                                                        ? 'border-primary bg-primary text-primary-foreground'
+                                                        : 'border-border text-foreground hover:bg-muted'
+                                                }`}
+                                            >
+                                                {link.label}
+                                            </Link>
+                                        ) : (
+                                            <span
+                                                key={`${link.label}-${index}`}
+                                                className="inline-flex size-9 items-center justify-center text-sm text-muted-foreground"
+                                            >
+                                                {link.label}
+                                            </span>
+                                        ),
+                                    )}
+
+                                    {favorites.next_page_url ? (
+                                        <Link
+                                            href={favorites.next_page_url}
+                                            className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm text-foreground transition-colors hover:bg-muted"
+                                        >
+                                            Next
+                                        </Link>
+                                    ) : (
+                                        <span className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm text-muted-foreground opacity-50">
+                                            Next
+                                        </span>
+                                    )}
+                                </div>
+                            </nav>
                         )}
                     </div>
                 </div>

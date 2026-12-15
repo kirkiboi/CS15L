@@ -1,5 +1,5 @@
-import { Head, Link } from '@inertiajs/react';
-import { useState } from 'react';
+import { Head, Link, router } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Search, MapPin, Camera } from 'lucide-react';
 type ListingImage = {
@@ -20,8 +20,26 @@ type Listing = {
     images: ListingImage[];
 };
 
+type PaginationLink = {
+    url: string | null;
+    label: string;
+    active: boolean;
+};
+
+type PaginatedListings = {
+    data: Listing[];
+    total: number;
+    current_page: number;
+    last_page: number;
+    links: PaginationLink[];
+    prev_page_url: string | null;
+    next_page_url: string | null;
+};
+
 type Props = {
-    listings: Listing[];
+    listings: PaginatedListings;
+    search: string;
+    location: string;
 };
 
 function ListingCard({ listing }: { listing: Listing }) {
@@ -72,24 +90,40 @@ function ListingCard({ listing }: { listing: Listing }) {
         </div>
     );
 }
-export default function Browse({ listings }: Props) {
-    const [search, setSearch] = useState('');
-    const [location, setLocation] = useState('');
-    const filtered = listings.filter((listing) => {
-        if (listing.archived_at) {
-            return false;
+export default function Browse({ listings, search: initialSearch, location: initialLocation }: Props) {
+    const [search, setSearch] = useState(initialSearch);
+    const [location, setLocation] = useState(initialLocation);
+
+    useEffect(() => {
+        setSearch(initialSearch);
+    }, [initialSearch]);
+
+    useEffect(() => {
+        setLocation(initialLocation);
+    }, [initialLocation]);
+
+    useEffect(() => {
+        if (search === initialSearch && location === initialLocation) {
+            return;
         }
 
-        const searchableText = `${listing.title} ${listing.brand} ${listing.model} ${listing.category}`.toLowerCase();
-        const matchesKeyword = search.trim() === '' || searchableText.includes(search.trim().toLowerCase());
-        const matchesLocation = location.trim() === '' ||
-            Boolean(
-                listing.pickup_location &&
-                listing.pickup_location.toLowerCase().includes(location.trim().toLowerCase()),
+        const timeout = window.setTimeout(() => {
+            router.get(
+                '/',
+                {
+                    search: search.trim() || undefined,
+                    location: location.trim() || undefined,
+                },
+                {
+                    preserveState: true,
+                    preserveScroll: true,
+                    replace: true,
+                },
             );
+        }, 300);
 
-        return matchesKeyword && matchesLocation;
-    });
+        return () => window.clearTimeout(timeout);
+    }, [initialLocation, initialSearch, location, search]);
 
     return (
         <>
@@ -127,14 +161,14 @@ export default function Browse({ listings }: Props) {
                     <h2 className="mb-4 text-lg font-semibold text-foreground">
                         Available Listings
                         <span className="ml-2 text-sm font-normal text-muted-foreground">
-                            ({filtered.length}{' '}
-                            {filtered.length === 1 ? 'result' : 'results'})
+                            ({listings.total}{' '}
+                            {listings.total === 1 ? 'result' : 'results'})
                         </span>
                     </h2>
 
-                    {filtered.length > 0 ? (
+                    {listings.data.length > 0 ? (
                         <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3">
-                            {filtered.map((listing) => (
+                            {listings.data.map((listing) => (
                                 <Link
                                     key={listing.id}
                                     href={`/listings/${listing.id}`}
@@ -148,6 +182,65 @@ export default function Browse({ listings }: Props) {
                             <Camera className="mx-auto mb-3 size-10 opacity-30" />
                             <p>No listings match your search.</p>
                         </div>
+                    )}
+
+                    {listings.last_page > 1 && (
+                        <nav
+                            className="mt-8 flex justify-center"
+                            aria-label="Pagination"
+                        >
+                            <div className="flex items-center gap-1">
+                                {listings.prev_page_url ? (
+                                    <Link
+                                        href={listings.prev_page_url}
+                                        className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm text-foreground transition-colors hover:bg-muted"
+                                    >
+                                        Previous
+                                    </Link>
+                                ) : (
+                                    <span className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm text-muted-foreground opacity-50">
+                                        Previous
+                                    </span>
+                                )}
+
+                                {listings.links.slice(1, -1).map((link, index) =>
+                                    link.url ? (
+                                        <Link
+                                            key={`${link.label}-${index}`}
+                                            href={link.url}
+                                            aria-current={link.active ? 'page' : undefined}
+                                            className={`inline-flex size-9 items-center justify-center rounded-md border text-sm transition-colors ${
+                                                link.active
+                                                    ? 'border-primary bg-primary text-primary-foreground'
+                                                    : 'border-border text-foreground hover:bg-muted'
+                                            }`}
+                                        >
+                                            {link.label}
+                                        </Link>
+                                    ) : (
+                                        <span
+                                            key={`${link.label}-${index}`}
+                                            className="inline-flex size-9 items-center justify-center text-sm text-muted-foreground"
+                                        >
+                                            {link.label}
+                                        </span>
+                                    ),
+                                )}
+
+                                {listings.next_page_url ? (
+                                    <Link
+                                        href={listings.next_page_url}
+                                        className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm text-foreground transition-colors hover:bg-muted"
+                                    >
+                                        Next
+                                    </Link>
+                                ) : (
+                                    <span className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm text-muted-foreground opacity-50">
+                                        Next
+                                    </span>
+                                )}
+                            </div>
+                        </nav>
                     )}
                 </section>
             </main>

@@ -93,9 +93,9 @@ class BookingCancellationTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('bookings/index')
-                ->has('bookings', 1)
-                ->where('bookings.0.id', $booking->id)
-                ->where('bookings.0.status', Booking::STATUS_CANCELLED)
+                ->has('bookings.data', 1)
+                ->where('bookings.data.0.id', $booking->id)
+                ->where('bookings.data.0.status', Booking::STATUS_CANCELLED)
             );
     }
 

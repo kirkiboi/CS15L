@@ -24,8 +24,24 @@ type Listing = {
     images: ListingImage[];
 };
 
+type PaginationLink = {
+    url: string | null;
+    label: string;
+    active: boolean;
+};
+
+type PaginatedListings = {
+    data: Listing[];
+    total: number;
+    current_page: number;
+    last_page: number;
+    links: PaginationLink[];
+    prev_page_url: string | null;
+    next_page_url: string | null;
+};
+
 type Props = {
-    listings: Listing[];
+    listings: PaginatedListings;
     archivedCount?: number;
 };
 
@@ -56,7 +72,7 @@ export default function MyListings({ listings, archivedCount = 0 }: Props) {
             <div className="mx-auto max-w-6xl px-4 py-10">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <Heading
-                        title="My Listings"
+                        title={`My Listings (${listings.total})`}
                     />
 
                     <Button asChild>
@@ -81,7 +97,7 @@ export default function MyListings({ listings, archivedCount = 0 }: Props) {
                 </div>
 
                 <div className="mt-8">
-                    {listings.length === 0 ? (
+                    {listings.data.length === 0 ? (
                         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-16 text-center">
                             <Camera className="mb-4 size-12 text-muted-foreground" />
                             <h3 className="text-lg font-semibold">
@@ -99,7 +115,7 @@ export default function MyListings({ listings, archivedCount = 0 }: Props) {
                         </div>
                     ) : (
                         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                            {listings.map((listing) => (
+                            {listings.data.map((listing) => (
                                 <div
                                     key={listing.id}
                                     className="overflow-hidden rounded-xl border bg-card">
@@ -210,6 +226,65 @@ export default function MyListings({ listings, archivedCount = 0 }: Props) {
                                 </div>
                             ))}
                         </div>
+                    )}
+
+                    {listings.last_page > 1 && (
+                        <nav
+                            className="mt-8 flex justify-center"
+                            aria-label="Pagination"
+                        >
+                            <div className="flex items-center gap-1">
+                                {listings.prev_page_url ? (
+                                    <Link
+                                        href={listings.prev_page_url}
+                                        className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm text-foreground transition-colors hover:bg-muted"
+                                    >
+                                        Previous
+                                    </Link>
+                                ) : (
+                                    <span className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm text-muted-foreground opacity-50">
+                                        Previous
+                                    </span>
+                                )}
+
+                                {listings.links.slice(1, -1).map((link, index) =>
+                                    link.url ? (
+                                        <Link
+                                            key={`${link.label}-${index}`}
+                                            href={link.url}
+                                            aria-current={link.active ? 'page' : undefined}
+                                            className={`inline-flex size-9 items-center justify-center rounded-md border text-sm transition-colors ${
+                                                link.active
+                                                    ? 'border-primary bg-primary text-primary-foreground'
+                                                    : 'border-border text-foreground hover:bg-muted'
+                                            }`}
+                                        >
+                                            {link.label}
+                                        </Link>
+                                    ) : (
+                                        <span
+                                            key={`${link.label}-${index}`}
+                                            className="inline-flex size-9 items-center justify-center text-sm text-muted-foreground"
+                                        >
+                                            {link.label}
+                                        </span>
+                                    ),
+                                )}
+
+                                {listings.next_page_url ? (
+                                    <Link
+                                        href={listings.next_page_url}
+                                        className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm text-foreground transition-colors hover:bg-muted"
+                                    >
+                                        Next
+                                    </Link>
+                                ) : (
+                                    <span className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm text-muted-foreground opacity-50">
+                                        Next
+                                    </span>
+                                )}
+                            </div>
+                        </nav>
                     )}
                 </div>
             </div>

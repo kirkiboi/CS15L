@@ -184,7 +184,7 @@ class BookingReturnTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('bookings/index')
-                ->where('bookings.0.returned_at', $returnedAt->toISOString())
+                ->where('bookings.data.0.returned_at', $returnedAt->toISOString())
             );
 
         $this->actingAs($owner)
@@ -192,7 +192,7 @@ class BookingReturnTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('bookings/incoming')
-                ->where('bookings.0.returned_at', $returnedAt->toISOString())
+                ->where('bookings.data.0.returned_at', $returnedAt->toISOString())
             );
     }
 }

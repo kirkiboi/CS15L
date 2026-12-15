@@ -134,7 +134,7 @@ class BookingExpirationTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('bookings/index')
-                ->where('bookings.0.status', Booking::STATUS_ACCEPTED)
+                ->where('bookings.data.0.status', Booking::STATUS_ACCEPTED)
             );
         $this->assertSame(Booking::STATUS_ACCEPTED, $booking->fresh()->status);
 
@@ -146,7 +146,7 @@ class BookingExpirationTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('bookings/index')
-                ->where('bookings.0.status', Booking::STATUS_EXPIRED)
+                ->where('bookings.data.0.status', Booking::STATUS_EXPIRED)
             );
         $this->assertSame(Booking::STATUS_EXPIRED, $booking->fresh()->status);
     }

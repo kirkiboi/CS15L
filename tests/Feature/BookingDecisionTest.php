@@ -77,8 +77,8 @@ class BookingDecisionTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('bookings/index')
-                ->where('bookings.0.id', $booking->id)
-                ->where('bookings.0.status', Booking::STATUS_ACCEPTED)
+                ->where('bookings.data.0.id', $booking->id)
+                ->where('bookings.data.0.status', Booking::STATUS_ACCEPTED)
             );
     }
 
@@ -105,8 +105,8 @@ class BookingDecisionTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('bookings/index')
-                ->where('bookings.0.id', $booking->id)
-                ->where('bookings.0.status', Booking::STATUS_DECLINED)
+                ->where('bookings.data.0.id', $booking->id)
+                ->where('bookings.data.0.status', Booking::STATUS_DECLINED)
             );
     }
 

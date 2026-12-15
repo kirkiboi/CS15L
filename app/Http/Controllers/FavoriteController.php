@@ -19,7 +19,9 @@ class FavoriteController extends Controller
                 $query->with('images');
             }])
             ->latest()
-            ->get();
+            ->orderByDesc('id')
+            ->paginate(6)
+            ->withQueryString();
 
         return Inertia::render('favorites', [
             'favorites' => $favorites,
@@ -50,12 +52,29 @@ class FavoriteController extends Controller
 
     public function destroy(Request $request, Listing $listing): RedirectResponse
     {
+        $page = $request->validate([
+            'page' => ['sometimes', 'integer', 'min:1'],
+        ])['page'] ?? null;
+
         $request->user()->favorites()->where('listing_id', $listing->id)->delete();
 
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => 'Listing removed from favorites!',
         ]);
+
+        if ($page !== null) {
+            $lastPage = max(
+                1,
+                (int) ceil($request->user()->favorites()->whereHas('listing')->count() / 6),
+            );
+            $targetPage = min($page, $lastPage);
+
+            return to_route(
+                'favorites.index',
+                $targetPage > 1 ? ['page' => $targetPage] : [],
+            );
+        }
 
         return back();
     }
