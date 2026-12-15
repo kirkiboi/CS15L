@@ -193,19 +193,6 @@ export default function IncomingBookings({ bookings, today }: Props) {
             <Head title="LetMeSee" />
 
             <main className="mx-auto max-w-6xl px-4 py-8">
-                <div className="mb-6">
-                    <Button
-                        asChild
-                        variant="outline"
-                        size="sm"
-                        className="gap-2">
-                        <Link href="/">
-                            <ArrowLeft className="size-4" />
-                            Back to Browse
-                        </Link>
-                    </Button>
-                </div>
-
                 <div className="space-y-8">
                     <h2 className="mb-4 text-lg font-semibold text-foreground">
                         Booking Requests

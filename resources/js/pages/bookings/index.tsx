@@ -255,13 +255,13 @@ export default function BookingsIndex({ bookings }: Props) {
             <main className="mx-auto max-w-6xl px-4 py-8">
                 <div className="space-y-8">
                     <Heading
-                        title="My Bookings"
-                        description="View and track all rental booking requests you have submitted."
+                        title=""
+                        description=""
                     />
 
                     <div>
                         <h2 className="mb-4 text-lg font-semibold text-foreground">
-                            Submitted Requests ({bookings.length})
+                            Submitted Requests
                         </h2>
                         {pageErrors?.booking && !actionError && (
                             <div className="mb-4 flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">

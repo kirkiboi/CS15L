@@ -56,8 +56,8 @@ export default function FavoritesPage({ favorites }: Props) {
             <main className="mx-auto max-w-6xl px-4 py-8">
                 <div className="space-y-8">
                     <Heading
-                        title="Favorites"
-                        description="Camera equipment you have saved for quick access."
+                        title=""
+                        description=""
                     />
 
                     <div>
