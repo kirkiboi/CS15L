@@ -16,6 +16,10 @@ class EmailVerificationCodeController extends Controller
 {
     public function create(Request $request): Response|RedirectResponse
     {
+        if (! $request->session()->get('pending_email_verification')) {
+            return redirect()->route('register');
+        }
+
         $user = $this->pendingUser($request);
 
         if (! $user || $user->hasVerifiedEmail()) {
