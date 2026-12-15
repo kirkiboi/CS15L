@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 /**
  * @property int $id
  * @property string $name
+ * @property Carbon|null $name_changed_at
  * @property string $email
  * @property Carbon|null $email_verified_at
  * @property string $password
@@ -46,6 +47,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     protected function casts(): array
     {
         return [
+            'name_changed_at' => 'datetime',
             'email_verified_at' => 'datetime',
             'email_verification_expires_at' => 'datetime',
             'password' => 'hashed',

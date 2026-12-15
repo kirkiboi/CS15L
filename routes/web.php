@@ -51,7 +51,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('listings/{listing}/bookings', [BookingController::class, 'store'])->whereNumber('listing')->name('listings.bookings.store');
 
 });
-Route::inertia('/account', 'account')->middleware('auth')->name('account');
+Route::redirect('/account', '/settings/profile')->middleware('auth')->name('account');
 Route::get('/admin', function () {
     abort_unless(auth()->user()->is_admin, 403);
 
