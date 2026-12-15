@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { Bell } from 'lucide-react';
+import { NotificationTypeIcon } from '@/components/notification-type-icon';
 import type { NotificationSummary } from '@/types/notification';
 import { Button } from '@/components/ui/button';
 import {
@@ -77,7 +78,10 @@ export function NotificationBell({ summary }: { summary: NotificationSummary }) 
                                     }`}
                                 />
                                 <span className="min-w-0 flex-1">
-                                    <span className="block font-medium">{notification.title}</span>
+                                    <span className="flex items-center gap-2 font-medium">
+                                        <NotificationTypeIcon type={notification.type} />
+                                        <span>{notification.title}</span>
+                                    </span>
                                     <span className="mt-0.5 block line-clamp-2 text-xs text-muted-foreground">
                                         {notification.message}
                                     </span>

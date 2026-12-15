@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Bell, CheckCheck } from 'lucide-react';
 import Heading from '@/components/heading';
+import { NotificationTypeIcon } from '@/components/notification-type-icon';
 import { Button } from '@/components/ui/button';
 import type { NotificationItem } from '@/types/notification';
 
@@ -77,7 +78,7 @@ export default function NotificationsIndex({ notifications, unreadCount }: Props
                         <Bell className="mb-4 size-10 text-muted-foreground" />
                         <h2 className="font-semibold">No notifications yet</h2>
                         <p className="mt-2 text-sm text-muted-foreground">
-                            New message notifications will appear here.
+                            New message and rental booking notifications will appear here.
                         </p>
                     </div>
                 ) : (
@@ -116,7 +117,10 @@ export default function NotificationsIndex({ notifications, unreadCount }: Props
                                     />
                                     <div className="min-w-0 flex-1">
                                         <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-                                            <h2 className="font-semibold">{notification.title}</h2>
+                                            <h2 className="flex items-center gap-2 font-semibold">
+                                                <NotificationTypeIcon type={notification.type} />
+                                                {notification.title}
+                                            </h2>
                                             <time
                                                 dateTime={notification.created_at}
                                                 className="shrink-0 text-xs text-muted-foreground"

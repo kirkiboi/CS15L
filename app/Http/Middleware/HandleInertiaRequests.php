@@ -59,6 +59,7 @@ class HandleInertiaRequests extends Middleware
                         ->get()
                         ->map(fn ($notification) => [
                             'id' => $notification->id,
+                            'type' => $notification->data['type'] ?? 'notification',
                             'title' => $notification->data['title'] ?? 'Notification',
                             'message' => $notification->data['message'] ?? '',
                             'url' => $notification->data['url'] ?? route('notifications.index', [], false),
