@@ -112,7 +112,10 @@ export default function ListingOverview({ listing, analytics }: Props) {
                         <div className="space-y-2">
                             <div className="flex flex-wrap items-center gap-2">
                                 {isArchived && (
-                                    <Badge variant="secondary" className="gap-1">
+                                    <Badge
+                                        variant="secondary"
+                                        className="gap-1"
+                                    >
                                         <Archive className="size-3" />
                                         Archived
                                     </Badge>
@@ -132,11 +135,13 @@ export default function ListingOverview({ listing, analytics }: Props) {
 
                 <section
                     aria-label="Listing analytics"
-                    className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+                >
                     {metrics.map(({ label, value, icon: Icon }) => (
                         <div
                             key={label}
-                            className="rounded-xl border border-border bg-card p-5">
+                            className="rounded-xl border border-border bg-card p-5"
+                        >
                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                 <Icon className="size-4" />
                                 {label}

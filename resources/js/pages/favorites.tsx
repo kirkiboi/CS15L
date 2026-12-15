@@ -62,7 +62,9 @@ export default function FavoritesPage({ favorites }: Props) {
         router.delete(`/listings/${listingId}/favorite`, {
             data: { page },
             preserveScroll: true,
-            onFinish: () => { setRemovingId(null); },
+            onFinish: () => {
+                setRemovingId(null);
+            },
         });
     }
 
@@ -72,17 +74,17 @@ export default function FavoritesPage({ favorites }: Props) {
 
             <main className="mx-auto max-w-6xl px-4 py-8">
                 <div className="space-y-8">
-                    <Heading
-                        title=""
-                        description=""
-                    />
+                    <Heading title="" description="" />
 
                     <div>
                         <h2 className="mb-4 text-lg font-semibold text-foreground">
                             Saved Equipment
                             <span className="ml-2 text-sm font-normal text-muted-foreground">
                                 ({favorites.total}{' '}
-                                {favorites.total === 1 ? 'favorite' : 'favorites'})
+                                {favorites.total === 1
+                                    ? 'favorite'
+                                    : 'favorites'}
+                                )
                             </span>
                         </h2>
 
@@ -93,7 +95,9 @@ export default function FavoritesPage({ favorites }: Props) {
                                     No favorites yet
                                 </h3>
                                 <p className="mt-2 max-w-md text-sm text-muted-foreground">
-                                    Browse cameras and equipment, and click the favorite button on any listing to save it here.
+                                    Browse cameras and equipment, and click the
+                                    favorite button on any listing to save it
+                                    here.
                                 </p>
 
                                 <Button asChild className="mt-6">
@@ -104,13 +108,17 @@ export default function FavoritesPage({ favorites }: Props) {
                             <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3">
                                 {favorites.data.map(
                                     ({ id: favoriteId, listing }) => {
-                                        const isArchived = Boolean(listing.archived_at,);
-                                        const isUnavailable = isArchived || listing.status === 'unavailable';
+                                        const isArchived = Boolean(
+                                            listing.archived_at,
+                                        );
+                                        const isUnavailable =
+                                            isArchived ||
+                                            listing.status === 'unavailable';
                                         const CardContent = (
                                             <div className="relative overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md">
                                                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
                                                     {listing.images &&
-                                                        listing.images.length >
+                                                    listing.images.length >
                                                         0 ? (
                                                         <img
                                                             src={`/storage/${listing.images[0].image_path}`}
@@ -127,12 +135,15 @@ export default function FavoritesPage({ favorites }: Props) {
                                                         {isUnavailable ? (
                                                             <Badge
                                                                 variant="secondary"
-                                                                className="bg-background/95 font-medium text-amber-700 shadow-xs backdrop-blur dark:text-amber-400">
-                                                                Unavailable For Rent
+                                                                className="bg-background/95 font-medium text-amber-700 shadow-xs backdrop-blur dark:text-amber-400"
+                                                            >
+                                                                Unavailable For
+                                                                Rent
                                                             </Badge>
                                                         ) : (
                                                             <Badge className="bg-emerald-600 font-medium text-white shadow-xs hover:bg-emerald-600">
-                                                                Available for Rent
+                                                                Available for
+                                                                Rent
                                                             </Badge>
                                                         )}
                                                     </div>
@@ -142,7 +153,8 @@ export default function FavoritesPage({ favorites }: Props) {
                                                     <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                                                         <Badge
                                                             variant="outline"
-                                                            className="gap-1 font-medium">
+                                                            className="gap-1 font-medium"
+                                                        >
                                                             <Tag className="size-3" />
                                                             {listing.category}
                                                         </Badge>
@@ -154,15 +166,23 @@ export default function FavoritesPage({ favorites }: Props) {
                                                         <p className="flex items-center gap-1 text-xs text-muted-foreground">
                                                             <MapPin className="size-3.5 shrink-0" />
                                                             <span className="truncate">
-                                                                {listing.pickup_location}
+                                                                {
+                                                                    listing.pickup_location
+                                                                }
                                                             </span>
                                                         </p>
                                                     )}
 
                                                     <p className="pt-1 text-base font-bold text-foreground">
-                                                        ₱{Number(listing.price_per_day,).toLocaleString('en-PH',)}
+                                                        ₱
+                                                        {Number(
+                                                            listing.price_per_day,
+                                                        ).toLocaleString(
+                                                            'en-PH',
+                                                        )}
                                                         <span className="text-sm font-normal text-muted-foreground">
-                                                            {' '} / day
+                                                            {' '}
+                                                            / day
                                                         </span>
                                                     </p>
 
@@ -170,7 +190,15 @@ export default function FavoritesPage({ favorites }: Props) {
                                                         <div className="flex items-center gap-1.5 pt-1 text-xs text-muted-foreground">
                                                             <AlertCircle className="size-3.5 shrink-0 text-muted-foreground" />
                                                             <span>
-                                                                This item has been archived by the owner and may not be up for rent anymore. We recommend reaching out to the owner.
+                                                                This item has
+                                                                been archived by
+                                                                the owner and
+                                                                may not be up
+                                                                for rent
+                                                                anymore. We
+                                                                recommend
+                                                                reaching out to
+                                                                the owner.
                                                             </span>
                                                         </div>
                                                     )}
@@ -180,23 +208,32 @@ export default function FavoritesPage({ favorites }: Props) {
                                                             type="button"
                                                             variant="outline"
                                                             size="sm"
-                                                            disabled={removingId === listing.id}
+                                                            disabled={
+                                                                removingId ===
+                                                                listing.id
+                                                            }
                                                             onClick={(e) => {
                                                                 e.preventDefault();
                                                                 e.stopPropagation();
-                                                                handleUnfavorite(listing.id, favorites.current_page);
+                                                                handleUnfavorite(
+                                                                    listing.id,
+                                                                    favorites.current_page,
+                                                                );
                                                             }}
-                                                            className="w-full text-red-600 hover:cursor-pointer hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/20">
+                                                            className="w-full text-red-600 hover:cursor-pointer hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/20"
+                                                        >
                                                             {removingId ===
-                                                                listing.id ? (
+                                                            listing.id ? (
                                                                 <>
                                                                     <Spinner className="mr-1.5 size-3.5" />
-                                                                    Remove from Favorites
+                                                                    Remove from
+                                                                    Favorites
                                                                 </>
                                                             ) : (
                                                                 <>
                                                                     <Heart className="mr-1.5 size-3.5 fill-red-500 text-red-500" />
-                                                                    Remove from Favorites
+                                                                    Remove from
+                                                                    Favorites
                                                                 </>
                                                             )}
                                                         </Button>
@@ -207,11 +244,13 @@ export default function FavoritesPage({ favorites }: Props) {
 
                                         return (
                                             <div key={favoriteId}>
-                                                {isArchived ? (CardContent
+                                                {isArchived ? (
+                                                    CardContent
                                                 ) : (
                                                     <Link
                                                         href={`/listings/${listing.id}`}
-                                                        className="block focus:outline-none">
+                                                        className="block focus:outline-none"
+                                                    >
                                                         {CardContent}
                                                     </Link>
                                                 )}
@@ -241,29 +280,35 @@ export default function FavoritesPage({ favorites }: Props) {
                                         </span>
                                     )}
 
-                                    {favorites.links.slice(1, -1).map((link, index) =>
-                                        link.url ? (
-                                            <Link
-                                                key={`${link.label}-${index}`}
-                                                href={link.url}
-                                                aria-current={link.active ? 'page' : undefined}
-                                                className={`inline-flex size-9 items-center justify-center rounded-md border text-sm transition-colors ${
-                                                    link.active
-                                                        ? 'border-primary bg-primary text-primary-foreground'
-                                                        : 'border-border text-foreground hover:bg-muted'
-                                                }`}
-                                            >
-                                                {link.label}
-                                            </Link>
-                                        ) : (
-                                            <span
-                                                key={`${link.label}-${index}`}
-                                                className="inline-flex size-9 items-center justify-center text-sm text-muted-foreground"
-                                            >
-                                                {link.label}
-                                            </span>
-                                        ),
-                                    )}
+                                    {favorites.links
+                                        .slice(1, -1)
+                                        .map((link, index) =>
+                                            link.url ? (
+                                                <Link
+                                                    key={`${link.label}-${index}`}
+                                                    href={link.url}
+                                                    aria-current={
+                                                        link.active
+                                                            ? 'page'
+                                                            : undefined
+                                                    }
+                                                    className={`inline-flex size-9 items-center justify-center rounded-md border text-sm transition-colors ${
+                                                        link.active
+                                                            ? 'border-primary bg-primary text-primary-foreground'
+                                                            : 'border-border text-foreground hover:bg-muted'
+                                                    }`}
+                                                >
+                                                    {link.label}
+                                                </Link>
+                                            ) : (
+                                                <span
+                                                    key={`${link.label}-${index}`}
+                                                    className="inline-flex size-9 items-center justify-center text-sm text-muted-foreground"
+                                                >
+                                                    {link.label}
+                                                </span>
+                                            ),
+                                        )}
 
                                     {favorites.next_page_url ? (
                                         <Link

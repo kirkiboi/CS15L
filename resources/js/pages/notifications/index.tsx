@@ -26,7 +26,9 @@ type Props = {
 };
 
 function formatRelativeTime(value: string): string {
-    const elapsedSeconds = Math.round((Date.now() - new Date(value).getTime()) / 1000);
+    const elapsedSeconds = Math.round(
+        (Date.now() - new Date(value).getTime()) / 1000,
+    );
     if (!Number.isFinite(elapsedSeconds)) return 'Recently';
 
     const units: [Intl.RelativeTimeFormatUnit, number][] = [
@@ -37,18 +39,26 @@ function formatRelativeTime(value: string): string {
         ['hour', 3600],
         ['minute', 60],
     ];
-    const formatter = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+    const formatter = new Intl.RelativeTimeFormat(undefined, {
+        numeric: 'auto',
+    });
 
     for (const [unit, seconds] of units) {
         if (Math.abs(elapsedSeconds) >= seconds) {
-            return formatter.format(-Math.round(elapsedSeconds / seconds), unit);
+            return formatter.format(
+                -Math.round(elapsedSeconds / seconds),
+                unit,
+            );
         }
     }
 
     return formatter.format(-elapsedSeconds, 'second');
 }
 
-export default function NotificationsIndex({ notifications, unreadCount }: Props) {
+export default function NotificationsIndex({
+    notifications,
+    unreadCount,
+}: Props) {
     return (
         <>
             <Head title="Notifications" />
@@ -78,7 +88,8 @@ export default function NotificationsIndex({ notifications, unreadCount }: Props
                         <Bell className="mb-4 size-10 text-muted-foreground" />
                         <h2 className="font-semibold">No notifications yet</h2>
                         <p className="mt-2 text-sm text-muted-foreground">
-                            New message and rental booking notifications will appear here.
+                            New message and rental booking notifications will
+                            appear here.
                         </p>
                     </div>
                 ) : (
@@ -99,7 +110,9 @@ export default function NotificationsIndex({ notifications, unreadCount }: Props
                                     }
 
                                     event.preventDefault();
-                                    router.post(`/notifications/${notification.id}/open`);
+                                    router.post(
+                                        `/notifications/${notification.id}/open`,
+                                    );
                                 }}
                                 className={`block rounded-xl border p-4 transition-colors hover:bg-muted/50 ${
                                     notification.read_at
@@ -118,14 +131,20 @@ export default function NotificationsIndex({ notifications, unreadCount }: Props
                                     <div className="min-w-0 flex-1">
                                         <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                                             <h2 className="flex items-center gap-2 font-semibold">
-                                                <NotificationTypeIcon type={notification.type} />
+                                                <NotificationTypeIcon
+                                                    type={notification.type}
+                                                />
                                                 {notification.title}
                                             </h2>
                                             <time
-                                                dateTime={notification.created_at}
+                                                dateTime={
+                                                    notification.created_at
+                                                }
                                                 className="shrink-0 text-xs text-muted-foreground"
                                             >
-                                                {formatRelativeTime(notification.created_at)}
+                                                {formatRelativeTime(
+                                                    notification.created_at,
+                                                )}
                                             </time>
                                         </div>
                                         <p className="mt-1 text-sm text-muted-foreground">
@@ -139,7 +158,10 @@ export default function NotificationsIndex({ notifications, unreadCount }: Props
                 )}
 
                 {notifications.last_page > 1 && (
-                    <nav className="mt-8 flex items-center justify-center gap-2" aria-label="Pagination">
+                    <nav
+                        className="mt-8 flex items-center justify-center gap-2"
+                        aria-label="Pagination"
+                    >
                         {notifications.prev_page_url ? (
                             <Link
                                 href={notifications.prev_page_url}
@@ -153,7 +175,8 @@ export default function NotificationsIndex({ notifications, unreadCount }: Props
                             </span>
                         )}
                         <span className="px-2 text-sm text-muted-foreground">
-                            Page {notifications.current_page} of {notifications.last_page}
+                            Page {notifications.current_page} of{' '}
+                            {notifications.last_page}
                         </span>
                         {notifications.next_page_url ? (
                             <Link

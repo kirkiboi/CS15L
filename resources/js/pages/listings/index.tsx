@@ -3,7 +3,17 @@ import { useState } from 'react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { Plus, Camera, Pencil, Archive, Eye } from 'lucide-react';
 
 type ListingImage = {
@@ -71,9 +81,7 @@ export default function MyListings({ listings, archivedCount = 0 }: Props) {
 
             <div className="mx-auto max-w-6xl px-4 py-10">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <Heading
-                        title={`My Listings (${listings.total})`}
-                    />
+                    <Heading title={`My Listings (${listings.total})`} />
 
                     <Button asChild>
                         <Link href="/my-listings/create">
@@ -86,12 +94,14 @@ export default function MyListings({ listings, archivedCount = 0 }: Props) {
                 <div className="mt-6 flex border-b border-border">
                     <Link
                         href="/my-listings"
-                        className="border-b-2 border-primary px-4 py-2.5 text-sm font-semibold text-primary">
+                        className="border-b-2 border-primary px-4 py-2.5 text-sm font-semibold text-primary"
+                    >
                         Listing
                     </Link>
                     <Link
                         href="/my-listings/archived"
-                        className="border-b-2 border-transparent px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+                        className="border-b-2 border-transparent px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                    >
                         Archived
                     </Link>
                 </div>
@@ -118,7 +128,8 @@ export default function MyListings({ listings, archivedCount = 0 }: Props) {
                             {listings.data.map((listing) => (
                                 <div
                                     key={listing.id}
-                                    className="overflow-hidden rounded-xl border bg-card">
+                                    className="overflow-hidden rounded-xl border bg-card"
+                                >
                                     {listing.images.length > 0 ? (
                                         <img
                                             src={`/storage/${listing.images[0].image_path}`}
@@ -145,9 +156,13 @@ export default function MyListings({ listings, archivedCount = 0 }: Props) {
                                             {listing.brand} {listing.model}
                                         </p>
                                         <p className="font-semibold">
-                                            ₱{Number(listing.price_per_day,).toLocaleString('en-PH')}
+                                            ₱
+                                            {Number(
+                                                listing.price_per_day,
+                                            ).toLocaleString('en-PH')}
                                             <span className="font-normal text-muted-foreground">
-                                                {' '} / day
+                                                {' '}
+                                                / day
                                             </span>
                                         </p>
 
@@ -156,8 +171,11 @@ export default function MyListings({ listings, archivedCount = 0 }: Props) {
                                                 asChild
                                                 variant="outline"
                                                 size="sm"
-                                                className="flex-1 hover:cursor-pointer">
-                                                <Link href={`/my-listings/${listing.id}`}>
+                                                className="flex-1 hover:cursor-pointer"
+                                            >
+                                                <Link
+                                                    href={`/my-listings/${listing.id}`}
+                                                >
                                                     <Eye className="mr-1.5 size-3.5" />
                                                     View
                                                 </Link>
@@ -167,27 +185,37 @@ export default function MyListings({ listings, archivedCount = 0 }: Props) {
                                                 asChild
                                                 variant="outline"
                                                 size="sm"
-                                                className="flex-1 hover:cursor-pointer">
+                                                className="flex-1 hover:cursor-pointer"
+                                            >
                                                 <Link
-                                                    href={`/my-listings/${listing.id}/edit`}>
+                                                    href={`/my-listings/${listing.id}/edit`}
+                                                >
                                                     <Pencil className="mr-1.5 size-3.5" />
                                                     Edit
                                                 </Link>
                                             </Button>
 
                                             <AlertDialog
-                                                open={archivingId === listing.id}
+                                                open={
+                                                    archivingId === listing.id
+                                                }
                                                 onOpenChange={(open) => {
                                                     if (!isArchiving) {
-                                                        setArchivingId(open ? listing.id : null,);
+                                                        setArchivingId(
+                                                            open
+                                                                ? listing.id
+                                                                : null,
+                                                        );
                                                     }
-                                                }}>
+                                                }}
+                                            >
                                                 <AlertDialogTrigger asChild>
                                                     <Button
                                                         variant="outline"
                                                         size="sm"
                                                         disabled={isArchiving}
-                                                        className="flex-1 text-muted-foreground hover:cursor-pointer hover:bg-muted hover:text-foreground">
+                                                        className="flex-1 text-muted-foreground hover:cursor-pointer hover:bg-muted hover:text-foreground"
+                                                    >
                                                         <Archive className="mr-1.5 size-3.5" />
                                                         Archive
                                                     </Button>
@@ -198,32 +226,51 @@ export default function MyListings({ listings, archivedCount = 0 }: Props) {
                                                             Archive Listing
                                                         </AlertDialogTitle>
                                                         <AlertDialogDescription>
-                                                            Are you sure you want to archive{' '}
+                                                            Are you sure you
+                                                            want to archive{' '}
                                                             <span className="font-semibold text-foreground">
-                                                                "{listing.title}"
+                                                                "{listing.title}
+                                                                "
                                                             </span>
-                                                            ? This listing will be hidden from the public browse page, but all equipment details and photos will be safely preserved. You can restore it at any time from your Archived Listings.
+                                                            ? This listing will
+                                                            be hidden from the
+                                                            public browse page,
+                                                            but all equipment
+                                                            details and photos
+                                                            will be safely
+                                                            preserved. You can
+                                                            restore it at any
+                                                            time from your
+                                                            Archived Listings.
                                                         </AlertDialogDescription>
                                                     </AlertDialogHeader>
                                                     <AlertDialogFooter>
                                                         <AlertDialogCancel
                                                             disabled={
                                                                 isArchiving
-                                                            }>
+                                                            }
+                                                        >
                                                             Cancel
                                                         </AlertDialogCancel>
                                                         <AlertDialogAction
-                                                            disabled={isArchiving}
+                                                            disabled={
+                                                                isArchiving
+                                                            }
                                                             className="cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90"
                                                             onClick={(e) => {
                                                                 e.preventDefault();
-                                                                handleArchive(listing.id,);
-                                                            }}>
+                                                                handleArchive(
+                                                                    listing.id,
+                                                                );
+                                                            }}
+                                                        >
                                                             {isArchiving &&
-                                                                archivingId === listing.id ? (
+                                                            archivingId ===
+                                                                listing.id ? (
                                                                 <>
                                                                     <Spinner className="mr-1.5" />
-                                                                    Archive Listing
+                                                                    Archive
+                                                                    Listing
                                                                 </>
                                                             ) : (
                                                                 'Archive Listing'
@@ -258,29 +305,35 @@ export default function MyListings({ listings, archivedCount = 0 }: Props) {
                                     </span>
                                 )}
 
-                                {listings.links.slice(1, -1).map((link, index) =>
-                                    link.url ? (
-                                        <Link
-                                            key={`${link.label}-${index}`}
-                                            href={link.url}
-                                            aria-current={link.active ? 'page' : undefined}
-                                            className={`inline-flex size-9 items-center justify-center rounded-md border text-sm transition-colors ${
-                                                link.active
-                                                    ? 'border-primary bg-primary text-primary-foreground'
-                                                    : 'border-border text-foreground hover:bg-muted'
-                                            }`}
-                                        >
-                                            {link.label}
-                                        </Link>
-                                    ) : (
-                                        <span
-                                            key={`${link.label}-${index}`}
-                                            className="inline-flex size-9 items-center justify-center text-sm text-muted-foreground"
-                                        >
-                                            {link.label}
-                                        </span>
-                                    ),
-                                )}
+                                {listings.links
+                                    .slice(1, -1)
+                                    .map((link, index) =>
+                                        link.url ? (
+                                            <Link
+                                                key={`${link.label}-${index}`}
+                                                href={link.url}
+                                                aria-current={
+                                                    link.active
+                                                        ? 'page'
+                                                        : undefined
+                                                }
+                                                className={`inline-flex size-9 items-center justify-center rounded-md border text-sm transition-colors ${
+                                                    link.active
+                                                        ? 'border-primary bg-primary text-primary-foreground'
+                                                        : 'border-border text-foreground hover:bg-muted'
+                                                }`}
+                                            >
+                                                {link.label}
+                                            </Link>
+                                        ) : (
+                                            <span
+                                                key={`${link.label}-${index}`}
+                                                className="inline-flex size-9 items-center justify-center text-sm text-muted-foreground"
+                                            >
+                                                {link.label}
+                                            </span>
+                                        ),
+                                    )}
 
                                 {listings.next_page_url ? (
                                     <Link

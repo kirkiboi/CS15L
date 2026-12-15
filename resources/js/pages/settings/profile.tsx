@@ -94,12 +94,14 @@ export default function Profile({
 
                                     {canChangeName ? (
                                         <p className="text-sm text-muted-foreground">
-                                            You can change your name once every 30 days.
+                                            You can change your name once every
+                                            30 days.
                                         </p>
                                     ) : (
                                         nameChangeAvailableAt && (
                                             <p className="text-sm text-muted-foreground">
-                                                You can change your name again after 30 days.
+                                                You can change your name again
+                                                after 30 days.
                                             </p>
                                         )
                                     )}
@@ -120,7 +122,9 @@ export default function Profile({
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="member_since">Member since</Label>
+                                    <Label htmlFor="member_since">
+                                        Member since
+                                    </Label>
                                     <Input
                                         id="member_since"
                                         className="mt-1 block w-full"
@@ -134,7 +138,8 @@ export default function Profile({
                                     auth.user.email_verified_at === null && (
                                         <div>
                                             <p className="text-sm text-muted-foreground">
-                                                Your email address is unverified.{' '}
+                                                Your email address is
+                                                unverified.{' '}
                                                 <Link
                                                     href={send()}
                                                     as="button"

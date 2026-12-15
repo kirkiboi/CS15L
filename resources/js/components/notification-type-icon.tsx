@@ -8,5 +8,10 @@ export function NotificationTypeIcon({ type }: { type: string }) {
               ? CalendarDays
               : Bell;
 
-    return <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />;
+    return (
+        <Icon
+            aria-hidden="true"
+            className="size-4 shrink-0 text-muted-foreground"
+        />
+    );
 }
