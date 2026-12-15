@@ -52,10 +52,9 @@ type PaginatedListings = {
 
 type Props = {
     listings: PaginatedListings;
-    archivedCount?: number;
 };
 
-export default function MyListings({ listings, archivedCount = 0 }: Props) {
+export default function MyListings({ listings }: Props) {
     const [archivingId, setArchivingId] = useState<number | null>(null);
     const [isArchiving, setIsArchiving] = useState(false);
 

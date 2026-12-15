@@ -26,7 +26,6 @@ import {
     LogOut,
     MessageCircle,
     Package,
-    Settings,
     UserRound,
 } from 'lucide-react';
 

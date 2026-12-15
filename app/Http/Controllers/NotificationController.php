@@ -100,6 +100,9 @@ class NotificationController extends Controller
         return back();
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function present(DatabaseNotification $notification): array
     {
         $data = $notification->data;

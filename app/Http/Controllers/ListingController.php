@@ -2,14 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Booking;
 use App\Models\Listing;
 use App\Models\ListingImage;
-use App\Models\Booking;
 use App\Models\ListingView;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -159,124 +160,127 @@ class ListingController extends Controller
             'listing' => $listing,
         ]);
     }
-    
-public function update(Request $request, Listing $listing): RedirectResponse{
-    abort_unless($listing->user_id === $request->user()->id, 403);
-    abort_if($listing->archived_at !== null, 403, 'Archived listings are soft-deleted listings and cannot be edited. Please restore the listing first.');
 
-    $validated = $request->validate([
-        'title'               => ['required', 'string', 'max:255'],
-        'brand'               => ['required', 'string', 'max:100'],
-        'model'               => ['required', 'string', 'max:100'],
-        'category'            => ['required', 'string', 'max:100'],
-        'pickup_location'     => ['required', 'string', 'max:255'],
-        'description'         => ['required', 'string', 'max:5000'],
-        'condition'           => ['required', 'string', 'in:mint,excellent,good,fair,poor'],
-        'price_per_day'       => ['required', 'numeric', 'gt:0', 'max:999999.99'],
-        'status'              => ['required', 'string', 'in:available,unavailable'],
-        'images'              => ['nullable', 'array', 'max:10'],
-        'images.*'            => ['image', 'max:5120'],
-        'removed_image_ids'   => ['nullable', 'array'],
-        'removed_image_ids.*' => ['integer'],
-    ]);
+    public function update(Request $request, Listing $listing): RedirectResponse
+    {
+        abort_unless($listing->user_id === $request->user()->id, 403);
+        abort_if($listing->archived_at !== null, 403, 'Archived listings are soft-deleted listings and cannot be edited. Please restore the listing first.');
 
-    $removedImageIds = $validated['removed_image_ids'] ?? [];
-    $newImages = $request->file('images') ?? [];
-    $currentImagesCount = $listing->images()->count();
-    $removedCount = $listing->images()->whereIn('id', $removedImageIds)->count();
-    $keptCount = $currentImagesCount - $removedCount;
-
-    if ($keptCount + count($newImages) > 10) {
-        throw \Illuminate\Validation\ValidationException::withMessages([
-            'images' => 'The total number of images cannot exceed 10.',
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'brand' => ['required', 'string', 'max:100'],
+            'model' => ['required', 'string', 'max:100'],
+            'category' => ['required', 'string', 'max:100'],
+            'pickup_location' => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string', 'max:5000'],
+            'condition' => ['required', 'string', 'in:mint,excellent,good,fair,poor'],
+            'price_per_day' => ['required', 'numeric', 'gt:0', 'max:999999.99'],
+            'status' => ['required', 'string', 'in:available,unavailable'],
+            'images' => ['nullable', 'array', 'max:10'],
+            'images.*' => ['image', 'max:5120'],
+            'removed_image_ids' => ['nullable', 'array'],
+            'removed_image_ids.*' => ['integer'],
         ]);
-    }
 
-    $newImagePaths = [];
-    $imagesToDelete = [];
+        $removedImageIds = $validated['removed_image_ids'] ?? [];
+        $newImages = $request->file('images') ?? [];
+        $currentImagesCount = $listing->images()->count();
+        $removedCount = $listing->images()->whereIn('id', $removedImageIds)->count();
+        $keptCount = $currentImagesCount - $removedCount;
 
-    try {
-        foreach ($newImages as $image) {
-            $path = $image->store('listings', 'public');
-
-            if (!$path) {
-                throw new \RuntimeException('Unable to store an uploaded image.');
-            }
-
-            $newImagePaths[] = $path;
+        if ($keptCount + count($newImages) > 10) {
+            throw ValidationException::withMessages([
+                'images' => 'The total number of images cannot exceed 10.',
+            ]);
         }
 
-        DB::transaction(function () use (
-            $validated,
-            $listing,
-            $removedImageIds,
-            $newImagePaths,
-            &$imagesToDelete
-        ) {
-            $listing->update([
-                'title'           => $validated['title'],
-                'brand'           => $validated['brand'],
-                'model'           => $validated['model'],
-                'category'        => $validated['category'],
-                'pickup_location' => $validated['pickup_location'],
-                'description'     => $validated['description'],
-                'condition'       => $validated['condition'],
-                'price_per_day'   => $validated['price_per_day'],
-                'status'          => $validated['status'],
-            ]);
+        $newImagePaths = [];
+        $imagesToDelete = [];
 
-            if (!empty($removedImageIds)) {
-                $imagesToDelete = $listing->images()
-                    ->whereIn('id', $removedImageIds)
-                    ->get();
+        try {
+            foreach ($newImages as $image) {
+                $path = $image->store('listings', 'public');
 
-                foreach ($imagesToDelete as $image) {
-                    $image->delete();
+                if (! $path) {
+                    throw new \RuntimeException('Unable to store an uploaded image.');
                 }
+
+                $newImagePaths[] = $path;
             }
 
-            foreach ($newImagePaths as $path) {
-                ListingImage::create([
-                    'listing_id' => $listing->id,
-                    'image_path' => $path,
+            DB::transaction(function () use (
+                $validated,
+                $listing,
+                $removedImageIds,
+                $newImagePaths,
+                &$imagesToDelete
+            ) {
+                $listing->update([
+                    'title' => $validated['title'],
+                    'brand' => $validated['brand'],
+                    'model' => $validated['model'],
+                    'category' => $validated['category'],
+                    'pickup_location' => $validated['pickup_location'],
+                    'description' => $validated['description'],
+                    'condition' => $validated['condition'],
+                    'price_per_day' => $validated['price_per_day'],
+                    'status' => $validated['status'],
                 ]);
-            }
-        });
-    } catch (\Throwable $exception) {
-        Storage::disk('public')->delete($newImagePaths);
 
-        throw $exception;
+                if (! empty($removedImageIds)) {
+                    $imagesToDelete = $listing->images()
+                        ->whereIn('id', $removedImageIds)
+                        ->get();
+
+                    foreach ($imagesToDelete as $image) {
+                        $image->delete();
+                    }
+                }
+
+                foreach ($newImagePaths as $path) {
+                    ListingImage::create([
+                        'listing_id' => $listing->id,
+                        'image_path' => $path,
+                    ]);
+                }
+            });
+        } catch (\Throwable $exception) {
+            Storage::disk('public')->delete($newImagePaths);
+
+            throw $exception;
+        }
+
+        foreach ($imagesToDelete as $image) {
+            Storage::disk('public')->delete($image->image_path);
+        }
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Listing updated successfully!',
+        ]);
+
+        return to_route('listings.index');
     }
 
-    foreach ($imagesToDelete as $image) {
-        Storage::disk('public')->delete($image->image_path);
-    }
-
-    Inertia::flash('toast', [
-        'type' => 'success',
-        'message' => 'Listing updated successfully!',
-    ]);
-
-    return to_route('listings.index');
-}
     public function create(): Response
     {
         return Inertia::render('listings/create');
     }
 
-    public function store(Request $request): RedirectResponse{
+    public function store(Request $request): RedirectResponse
+    {
         $validated = $request->validate([
-            'title'           => ['required', 'string', 'max:255'],
-            'brand'           => ['required', 'string', 'max:100'],
-            'model'           => ['required', 'string', 'max:100'],
-            'category'        => ['required', 'string', 'max:100'],
+            'title' => ['required', 'string', 'max:255'],
+            'brand' => ['required', 'string', 'max:100'],
+            'model' => ['required', 'string', 'max:100'],
+            'category' => ['required', 'string', 'max:100'],
             'pickup_location' => ['required', 'string', 'max:255'],
-            'description'     => ['required', 'string', 'max:5000'],
-            'condition'       => ['required', 'string', 'in:mint,excellent,good,fair,poor'],
-            'price_per_day'   => ['required', 'numeric', 'gt:0', 'max:999999.99'],
-            'status'          => ['required', 'string', 'in:available,unavailable'],
-            'images'          => ['nullable', 'array', 'max:10'],
-            'images.*'        => ['image', 'max:5120'],
+            'description' => ['required', 'string', 'max:5000'],
+            'condition' => ['required', 'string', 'in:mint,excellent,good,fair,poor'],
+            'price_per_day' => ['required', 'numeric', 'gt:0', 'max:999999.99'],
+            'status' => ['required', 'string', 'in:available,unavailable'],
+            'images' => ['nullable', 'array', 'max:10'],
+            'images.*' => ['image', 'max:5120'],
         ]);
 
         $storedPaths = [];
@@ -284,22 +288,22 @@ public function update(Request $request, Listing $listing): RedirectResponse{
         try {
             DB::transaction(function () use ($validated, $request, &$storedPaths) {
                 $listing = Listing::create([
-                    'user_id'         => $request->user()->id,
-                    'title'           => $validated['title'],
-                    'brand'           => $validated['brand'],
-                    'model'           => $validated['model'],
-                    'category'        => $validated['category'],
+                    'user_id' => $request->user()->id,
+                    'title' => $validated['title'],
+                    'brand' => $validated['brand'],
+                    'model' => $validated['model'],
+                    'category' => $validated['category'],
                     'pickup_location' => $validated['pickup_location'],
-                    'description'     => $validated['description'],
-                    'condition'       => $validated['condition'],
-                    'price_per_day'   => $validated['price_per_day'],
-                    'status'          => $validated['status'],
+                    'description' => $validated['description'],
+                    'condition' => $validated['condition'],
+                    'price_per_day' => $validated['price_per_day'],
+                    'status' => $validated['status'],
                 ]);
 
                 if ($request->hasFile('images')) {
                     foreach ($request->file('images') as $image) {
                         $path = $image->store('listings', 'public');
-                        if (!$path) {
+                        if (! $path) {
                             throw new \RuntimeException('Unable to store an uploaded image.');
                         }
                         $storedPaths[] = $path;
@@ -314,7 +318,8 @@ public function update(Request $request, Listing $listing): RedirectResponse{
             Storage::disk('public')->delete($storedPaths);
             throw $exception;
         }
-        Inertia::flash('toast', ['type' => 'success','message' => 'Listing created successfully!',]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Listing created successfully!']);
+
         return to_route('listings.index');
     }
 

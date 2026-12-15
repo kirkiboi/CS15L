@@ -10,8 +10,9 @@ class LoginResponse implements LoginResponseContract
     {
         $user = $request->user();
 
-        if ($user && !$user->hasVerifiedEmail()) {
+        if ($user && ! $user->hasVerifiedEmail()) {
             $request->session()->put('pending_email_verification', $user->id);
+
             return redirect()->route('verification.code');
         }
 

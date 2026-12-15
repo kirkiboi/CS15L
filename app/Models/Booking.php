@@ -16,18 +16,18 @@ use Illuminate\Support\Facades\DB;
  * @property int $listing_id
  * @property int $owner_id
  * @property int $renter_id
- * @property \Carbon\CarbonImmutable $start_date
- * @property \Carbon\CarbonImmutable $end_date
+ * @property CarbonImmutable $start_date
+ * @property CarbonImmutable $end_date
  * @property string $daily_rate
  * @property string $total_price
  * @property string $status
  * @property string $payment_status
- * @property \Carbon\CarbonImmutable|null $payment_deadline_at
- * @property \Carbon\CarbonImmutable|null $renter_handover_confirmed_at
- * @property \Carbon\CarbonImmutable|null $owner_handover_confirmed_at
- * @property \Carbon\CarbonImmutable|null $returned_at
- * @property \Carbon\CarbonImmutable|null $created_at
- * @property \Carbon\CarbonImmutable|null $updated_at
+ * @property CarbonImmutable|null $payment_deadline_at
+ * @property CarbonImmutable|null $renter_handover_confirmed_at
+ * @property CarbonImmutable|null $owner_handover_confirmed_at
+ * @property CarbonImmutable|null $returned_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
  */
 #[Fillable([
     'listing_id',
@@ -151,26 +151,31 @@ class Booking extends Model
         ];
     }
 
+    /** @return BelongsTo<Listing, $this> */
     public function listing(): BelongsTo
     {
         return $this->belongsTo(Listing::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function renter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'renter_id');
     }
 
+    /** @return HasMany<Payment, $this> */
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
     }
 
+    /** @return HasOne<Payment, $this> */
     public function latestPayment(): HasOne
     {
         return $this->hasOne(Payment::class)->latestOfMany();

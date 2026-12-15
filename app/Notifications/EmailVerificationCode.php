@@ -14,6 +14,7 @@ class EmailVerificationCode extends Notification
         public string $code
     ) {}
 
+    /** @return list<string> */
     public function via(object $notifiable): array
     {
         return ['mail'];

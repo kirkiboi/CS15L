@@ -1,20 +1,17 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { useState } from 'react';
 import {
-    ArrowLeft,
     Archive,
     CalendarDays,
     Camera,
     Check,
     ChevronLeft,
     ChevronRight,
-    ExternalLink,
     Expand,
     Eye,
     Heart,
     MapPin,
     MessageCircle,
-    Pencil,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';

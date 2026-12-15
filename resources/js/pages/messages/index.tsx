@@ -3,7 +3,7 @@ import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { ArrowLeft, Camera, MessageCircle, CheckCheck } from 'lucide-react';
+import { Camera, MessageCircle, CheckCheck } from 'lucide-react';
 
 type ListingSnippet = {
     id: number;

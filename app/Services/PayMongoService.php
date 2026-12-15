@@ -48,7 +48,7 @@ class PayMongoService
             throw new RuntimeException('Booking total amount must be greater than zero.');
         }
 
-        $listingTitle = $booking->listing?->title ?? "Camera Rental #{$booking->id}";
+        $listingTitle = $booking->listing->title ?? "Camera Rental #{$booking->id}";
 
         try {
             $response = Http::withBasicAuth($secretKey, '')
@@ -151,7 +151,7 @@ class PayMongoService
             return null;
         }
 
-        $nowTimestamp = CarbonImmutable::now()->timestamp;
+        $nowTimestamp = CarbonImmutable::now()->getTimestamp();
         if (abs($nowTimestamp - (int) $timestamp) > $toleranceSeconds) {
             return null;
         }
