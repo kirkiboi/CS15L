@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import BrandLogo from '@/components/brand-logo';
 import { home } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
 
@@ -16,8 +17,7 @@ export default function AuthSimpleLayout({
                         className="flex justify-center"
                         aria-label="LetMeSee home"
                     >
-                        <img
-                            src="/lms_logo.png"
+                        <BrandLogo
                             alt="LetMeSee"
                             className="size-10 object-contain"
                         />

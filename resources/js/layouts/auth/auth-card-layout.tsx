@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
+import BrandLogo from '@/components/brand-logo';
 import {
     Card,
     CardContent,
@@ -26,8 +27,7 @@ export default function AuthCardLayout({
                     className="flex items-center gap-2 self-center font-medium"
                 >
                     <div className="flex h-9 w-9 items-center justify-center">
-                        <img
-                            src="/lms_logo.png"
+                        <BrandLogo
                             alt="LetMeSee"
                             className="size-9 object-contain"
                         />

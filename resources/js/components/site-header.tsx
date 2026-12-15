@@ -11,6 +11,7 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import BrandLogo from '@/components/brand-logo';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -88,10 +89,9 @@ export function SiteHeader() {
                     href="/"
                     className="flex items-center"
                 >
-                    <img
-                        src="/lms_logo.png"
+                    <BrandLogo
                         alt="LetMeSee"
-                        className="size-8 object-contain"
+                        className="h-12 w-auto object-contain"
                     />
                 </Link>
 

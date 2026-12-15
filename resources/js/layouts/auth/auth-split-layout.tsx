@@ -1,4 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
+import BrandLogo from '@/components/brand-logo';
 import { home } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
 
@@ -17,11 +18,7 @@ export default function AuthSplitLayout({
                     href={home()}
                     className="relative z-20 flex items-center text-lg font-medium"
                 >
-                    <img
-                        src="/lms_logo.png"
-                        alt={name}
-                        className="size-8 object-contain"
-                    />
+                    <BrandLogo alt={name} className="size-8 object-contain" />
                 </Link>
             </div>
             <div className="w-full lg:p-8">
@@ -30,8 +27,7 @@ export default function AuthSplitLayout({
                         href={home()}
                         className="relative z-20 flex items-center justify-center lg:hidden"
                     >
-                        <img
-                            src="/lms_logo.png"
+                        <BrandLogo
                             alt={name}
                             className="size-10 object-contain sm:size-12"
                         />
