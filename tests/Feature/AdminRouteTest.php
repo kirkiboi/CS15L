@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -21,9 +22,16 @@ class AdminRouteTest extends TestCase
     {
         $admin = User::factory()->create();
         $admin->forceFill(['is_admin' => true])->save();
+        $inertiaVersion = app(HandleInertiaRequests::class)->version(request()) ?? '';
 
         $this->actingAs($admin)
+            ->withHeaders([
+                'X-Inertia' => 'true',
+                'X-Inertia-Version' => $inertiaVersion,
+            ])
             ->get('/admin')
-            ->assertOk();
+            ->assertOk()
+            ->assertHeader('X-Inertia', 'true')
+            ->assertJsonPath('component', 'admin');
     }
 }
