@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Conversation;
 use App\Models\Listing;
 use App\Models\Message;
+use App\Notifications\MessageReceivedNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -171,12 +173,26 @@ class ConversationController extends Controller
             'body' => ['required', 'string', 'max:5000'],
         ]);
 
-        $conversation->messages()->create([
-            'sender_id' => $user->id,
-            'body' => trim($validated['body']),
-        ]);
+        $body = trim($validated['body']);
+        DB::transaction(function () use ($conversation, $user, $body) {
+            $conversation->messages()->create([
+                'sender_id' => $user->id,
+                'body' => $body,
+            ]);
 
-        $conversation->touch();
+            $conversation->touch();
+            $conversation->loadMissing('listing');
+            $recipient = $conversation->otherParticipant($user);
+
+            if ($recipient->id !== $user->id) {
+                $recipient->notify(new MessageReceivedNotification(
+                    $conversation->id,
+                    $user->name,
+                    $conversation->listing->title,
+                    $body,
+                ));
+            }
+        });
 
         return back();
     }

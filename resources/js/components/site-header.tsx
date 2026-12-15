@@ -12,10 +12,12 @@ import {
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import BrandLogo from '@/components/brand-logo';
+import { NotificationBell } from '@/components/notification-bell';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { login } from '@/routes';
+import type { NotificationSummary } from '@/types/notification';
 import {
     CalendarDays,
     Camera,
@@ -65,8 +67,9 @@ function SidebarItem({
 }
 
 export function SiteHeader() {
-    const { auth } = usePage<{
+    const { auth, notificationSummary } = usePage<{
         auth: { user: { name: string; email: string } | null };
+        notificationSummary: NotificationSummary;
     }>().props;
     const [sheetOpen, setSheetOpen] = useState(false);
 
@@ -96,6 +99,7 @@ export function SiteHeader() {
                 </Link>
 
                 <nav className="flex items-center gap-3">
+                    {auth.user && <NotificationBell summary={notificationSummary} />}
                     {auth.user ? (
                         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
                             <SheetTrigger asChild>
