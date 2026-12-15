@@ -10,6 +10,7 @@ use App\Models\WebhookEvent;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class PayMongoWebhookTest extends TestCase
@@ -406,6 +407,61 @@ class PayMongoWebhookTest extends TestCase
         ]);
         $event = WebhookEvent::query()->where('provider_event_id', $this->payloadEventId($raw))->firstOrFail();
         $this->assertTrue($event->metadata['manual_resolution_required']);
+
+        $this->postWebhook($raw, $this->signPayload($raw, false))
+            ->assertOk()
+            ->assertJson(['status' => 'already_processed']);
+
+        $this->actingAs($booking->renter)
+            ->get(route('bookings.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('bookings.0.status', Booking::STATUS_EXPIRED)
+                ->where('bookings.0.manual_resolution_payments', [[
+                    'id' => $payment->id,
+                    'amount' => '4500.00',
+                    'currency' => Payment::CURRENCY_PHP,
+                ]])
+            );
+
+        $this->actingAs($booking->owner)
+            ->get(route('bookings.incoming'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('bookings.0.status', Booking::STATUS_EXPIRED)
+                ->where('bookings.0.manual_resolution_payments', [[
+                    'id' => $payment->id,
+                    'amount' => '4500.00',
+                    'currency' => Payment::CURRENCY_PHP,
+                ]])
+            );
+    }
+
+    public function test_ordinary_successful_payment_does_not_require_manual_resolution_in_booking_views(): void
+    {
+        [$booking, $payment] = $this->createBookingWithPendingPayment('cs_test_ordinary');
+        $raw = $this->buildCheckoutPaidPayload('cs_test_ordinary');
+
+        $this->postWebhook($raw, $this->signPayload($raw, false))
+            ->assertOk()
+            ->assertJson(['status' => 'processed']);
+
+        $this->assertNotNull($payment->fresh()->paid_at);
+        $this->assertSame(Booking::STATUS_ACCEPTED, $booking->fresh()->status);
+
+        $this->actingAs($booking->renter)
+            ->get(route('bookings.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('bookings.0.manual_resolution_payments', [])
+            );
+
+        $this->actingAs($booking->owner)
+            ->get(route('bookings.incoming'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('bookings.0.manual_resolution_payments', [])
+            );
     }
 
     public function test_checkout_fee_does_not_make_the_expected_booking_amount_look_incorrect(): void

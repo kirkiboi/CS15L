@@ -25,6 +25,12 @@ type BookingOwner = {
     name: string;
 };
 
+type ManualResolutionPayment = {
+    id: number;
+    amount: string | number;
+    currency: string;
+};
+
 type BookingItem = {
     id: number;
     start_date: string;
@@ -38,6 +44,7 @@ type BookingItem = {
     owner_handover_confirmed_at?: string | null;
     returned_at?: string | null;
     created_at?: string | null;
+    manual_resolution_payments?: ManualResolutionPayment[];
     owner: BookingOwner | null;
     listing: BookingListing | null;
 };
@@ -445,6 +452,30 @@ export default function BookingsIndex({ bookings }: Props) {
                                                             </span>
                                                         </p>
                                                     )}
+
+                                                    {booking.manual_resolution_payments &&
+                                                        booking.manual_resolution_payments.length > 0 && (
+                                                            <div
+                                                                role="alert"
+                                                                className="space-y-1 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-200"
+                                                            >
+                                                                <p className="font-semibold">
+                                                                    Payment requires manual resolution
+                                                                </p>
+                                                                <p>
+                                                                    A successful payment for booking #{booking.id} was recorded after the booking was no longer payable. It has not been reactivated and requires manual resolution.
+                                                                </p>
+                                                                <p>
+                                                                    Payment record(s):{' '}
+                                                                    {booking.manual_resolution_payments
+                                                                        .map(
+                                                                            (payment) =>
+                                                                                `#${payment.id} (${payment.currency} ${formatPrice(payment.amount)})`,
+                                                                        )
+                                                                        .join(', ')}
+                                                                </p>
+                                                            </div>
+                                                        )}
 
                                                     {showHandoverStatus && (
                                                         <div className="space-y-1 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs">

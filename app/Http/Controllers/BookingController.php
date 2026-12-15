@@ -6,7 +6,9 @@ use App\Models\Booking;
 use App\Models\Listing;
 use App\Models\Payment;
 use App\Models\User;
+use App\Models\WebhookEvent;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -86,15 +88,18 @@ class BookingController extends Controller
     {
         Booking::expireOverdue(renterId: $request->user()->id);
 
-        $bookings = $request->user()
+        $bookingRecords = $request->user()
             ->rentalBookings()
             ->with([
                 'listing.images',
                 'owner:id,name',
             ])
             ->latest()
-            ->get()
-            ->map(function (Booking $booking): array {
+            ->get();
+        $manualResolutionPayments = $this->manualResolutionPaymentsForBookings($bookingRecords);
+
+        $bookings = $bookingRecords
+            ->map(function (Booking $booking) use ($manualResolutionPayments): array {
                 $listing = $booking->listing;
                 $isAccessible = $listing !== null
                     && $listing->archived_at === null
@@ -113,6 +118,7 @@ class BookingController extends Controller
                     'owner_handover_confirmed_at' => $booking->owner_handover_confirmed_at?->toISOString(),
                     'returned_at' => $booking->returned_at?->toISOString(),
                     'created_at' => $booking->created_at?->toISOString(),
+                    'manual_resolution_payments' => $manualResolutionPayments[$booking->id] ?? [],
                     'owner' => $booking->owner ? [
                         'id' => $booking->owner->id,
                         'name' => $booking->owner->name,
@@ -140,7 +146,7 @@ class BookingController extends Controller
     {
         Booking::expireOverdue(ownerId: $request->user()->id);
 
-        $bookings = $request->user()
+        $bookingRecords = $request->user()
             ->ownedBookings()
             ->with([
                 'listing:id,title,brand,model,status,archived_at',
@@ -149,8 +155,11 @@ class BookingController extends Controller
             ])
             ->latest()
             ->latest('id')
-            ->get()
-            ->map(function (Booking $booking): array {
+            ->get();
+        $manualResolutionPayments = $this->manualResolutionPaymentsForBookings($bookingRecords);
+
+        $bookings = $bookingRecords
+            ->map(function (Booking $booking) use ($manualResolutionPayments): array {
                 $listing = $booking->listing;
 
                 return [
@@ -166,6 +175,7 @@ class BookingController extends Controller
                     'owner_handover_confirmed_at' => $booking->owner_handover_confirmed_at?->toISOString(),
                     'returned_at' => $booking->returned_at?->toISOString(),
                     'created_at' => $booking->created_at?->toISOString(),
+                    'manual_resolution_payments' => $manualResolutionPayments[$booking->id] ?? [],
                     'renter' => $booking->renter ? [
                         'id' => $booking->renter->id,
                         'name' => $booking->renter->name,
@@ -682,6 +692,72 @@ class BookingController extends Controller
         ]);
 
         return to_route($returnRoute);
+    }
+
+    /**
+     * @param  EloquentCollection<int, Booking>  $bookings
+     * @return array<int, list<array{id: int, amount: string, currency: string}>>
+     */
+    private function manualResolutionPaymentsForBookings(EloquentCollection $bookings): array
+    {
+        $bookingIds = $bookings->modelKeys();
+
+        if ($bookingIds === []) {
+            return [];
+        }
+
+        $eventMetadata = WebhookEvent::query()
+            ->where('provider', Payment::PROVIDER_PAYMONGO)
+            ->where('status', WebhookEvent::STATUS_PROCESSED)
+            ->where('metadata->manual_resolution_required', true)
+            ->whereIn('metadata->booking_id', $bookingIds)
+            ->get(['metadata'])
+            ->map(fn (WebhookEvent $event): ?array => $event->metadata)
+            ->filter(fn (?array $metadata): bool => is_array($metadata)
+                && is_numeric($metadata['booking_id'] ?? null)
+                && is_numeric($metadata['payment_id'] ?? null))
+            ->values();
+
+        if ($eventMetadata->isEmpty()) {
+            return [];
+        }
+
+        $paymentIds = $eventMetadata
+            ->pluck('payment_id')
+            ->map(fn ($paymentId): int => (int) $paymentId)
+            ->unique()
+            ->all();
+
+        $paymentsById = Payment::query()
+            ->where('provider', Payment::PROVIDER_PAYMONGO)
+            ->where('status', Payment::STATUS_PAID)
+            ->whereIn('booking_id', $bookingIds)
+            ->whereIn('id', $paymentIds)
+            ->get(['id', 'booking_id', 'amount', 'currency'])
+            ->keyBy('id');
+
+        $manualResolutionPayments = [];
+
+        foreach ($eventMetadata as $metadata) {
+            $bookingId = (int) $metadata['booking_id'];
+            $paymentId = (int) $metadata['payment_id'];
+            $payment = $paymentsById->get($paymentId);
+
+            if ($payment === null || (int) $payment->booking_id !== $bookingId) {
+                continue;
+            }
+
+            $manualResolutionPayments[$bookingId][$paymentId] = [
+                'id' => $payment->id,
+                'amount' => $payment->amount,
+                'currency' => $payment->currency,
+            ];
+        }
+
+        return array_map(
+            fn (array $payments): array => array_values($payments),
+            $manualResolutionPayments,
+        );
     }
 
     private function bookingErrorResponse(string $route, string $message): RedirectResponse
